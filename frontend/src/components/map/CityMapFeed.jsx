@@ -285,7 +285,7 @@ const CityMapFeed = () => {
   // Toggle 3D Buildings extrusion (without forced navigation view unless user enables 3D Buildings)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !map.isStyleLoaded()) return;
+    if (!map || !mapReady) return;
     if (map.getLayer('3d-buildings')) {
       map.setLayoutProperty('3d-buildings', 'visibility', show3DBuildings ? 'visible' : 'none');
     }
@@ -307,7 +307,7 @@ const CityMapFeed = () => {
   // Render GeoJSON Layers (25km Belt, Nagar Nigam, 85 Wards)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !layers || !map.isStyleLoaded()) return;
+    if (!map || !mapReady || !layers) return;
 
     // 1. 25km Metro Radius
     if (layers.metroRadius25km) {
@@ -427,7 +427,7 @@ const CityMapFeed = () => {
           layout: {
             visibility: showWards ? 'visible' : 'none',
             'text-field': ['concat', 'W', ['get', 'wardNumber']],
-            'text-font': ['Noto Sans Regular', 'Open Sans Regular'],
+            'text-font': ['Noto Sans Regular'],
             'text-size': 11,
             'text-allow-overlap': false,
           },
@@ -476,7 +476,7 @@ const CityMapFeed = () => {
   // Render Last 24h GPS Posts as Native WebGL GeoJSON Layers (100% locked to map pan/zoom)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !map.isStyleLoaded()) return;
+    if (!map || !mapReady) return;
 
     const src = map.getSource('posts-src');
     if (src) {
@@ -523,7 +523,7 @@ const CityMapFeed = () => {
         layout: {
           visibility: showPosts ? 'visible' : 'none',
           'text-field': ['get', 'authorName'],
-          'text-font': ['Noto Sans Bold', 'Open Sans Bold'],
+          'text-font': ['Noto Sans Bold'],
           'text-size': 11,
           'text-offset': [0, 1.4],
           'text-anchor': 'top',
@@ -573,7 +573,7 @@ const CityMapFeed = () => {
   // Render Registered Seller Shops as Native WebGL GeoJSON Layers (Location + Shop Name)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !map.isStyleLoaded()) return;
+    if (!map || !mapReady) return;
 
     const src = map.getSource('shops-src');
     if (src) {
@@ -628,7 +628,7 @@ const CityMapFeed = () => {
         layout: {
           visibility: showShops ? 'visible' : 'none',
           'text-field': ['get', 'name'],
-          'text-font': ['Noto Sans Bold', 'Open Sans Bold'],
+          'text-font': ['Noto Sans Bold'],
           'text-size': 12,
           'text-offset': [0, -1.6],
           'text-anchor': 'bottom',
