@@ -134,67 +134,89 @@ const Onboarding = () => {
 
   return (
     <div className="bg-surface text-on-surface min-h-screen flex flex-col font-body-md antialiased selection:bg-primary-fixed-dim selection:text-on-primary-fixed">
-      {/* Top Bar with Official CityClove Logo */}
-      <header className="w-full border-b border-outline-variant/30 bg-surface-container-lowest">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img
-              src="/logo.png"
-              alt="CityClove Logo"
-              className="w-9 h-9 rounded-lg object-cover border border-outline-variant/30"
-            />
-            <span className="font-headline-md text-lg font-bold tracking-tight text-on-surface">
-              CityClove
-            </span>
-            <span className="hidden sm:inline-block text-xs text-on-surface-variant border-l border-outline-variant/50 pl-3 ml-1">
-              Hyperlocal City Connection Platform
-            </span>
+      {/* Sticky Top Navbar + Red Hackathon Demo Bar */}
+      <div className="sticky top-0 z-50 w-full shadow-sm">
+        {/* Top Bar with Official CityClove Logo & Direct Location Selector */}
+        <header className="w-full border-b border-outline-variant/30 bg-surface-container-lowest">
+          <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/logo.png"
+                alt="CityClove Logo"
+                className="w-9 h-9 rounded-lg object-cover border border-outline-variant/30 shrink-0"
+              />
+              <span className="font-headline-md text-lg font-bold tracking-tight text-on-surface">
+                CityClove
+              </span>
+              <span className="hidden md:inline-block text-xs text-on-surface-variant border-l border-outline-variant/50 pl-3 ml-1 truncate">
+                Hyperlocal City Connection Platform
+              </span>
+            </div>
+
+            {/* Direct Top Location Selector */}
+            <div className="flex items-center gap-2 shrink-0">
+              <label htmlFor="top-city-select" className="hidden sm:inline text-xs font-medium text-on-surface-variant">
+                City:
+              </label>
+              <div className="relative flex items-center bg-surface-container-low border border-outline-variant/50 rounded-lg px-2.5 py-1.5 hover:border-primary/60 transition-colors">
+                <span className="material-symbols-outlined text-[16px] text-primary mr-1.5 pointer-events-none">
+                  location_on
+                </span>
+                <select
+                  id="top-city-select"
+                  value={selectedCity}
+                  onChange={(e) => setSelectedCity(e.target.value)}
+                  className="bg-transparent text-xs font-semibold text-on-surface outline-none cursor-pointer pr-1"
+                >
+                  {CITIES_DATA.map((city) => (
+                    <option key={city.id} value={city.id}>
+                      {city.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
+        </header>
 
-          <div className="flex items-center gap-2 text-xs text-on-surface-variant font-medium">
-            <span className="material-symbols-outlined text-[16px] text-primary">location_on</span>
-            <span>Indore · Bhopal · Ujjain · Dewas</span>
-          </div>
-        </div>
-      </header>
+        {/* Red Demo Login Bar for Hackathon Judges */}
+        <div className="w-full bg-red-600 text-white border-b border-red-700">
+          <div className="max-w-6xl mx-auto px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs md:text-sm font-semibold">
+              <span className="material-symbols-outlined text-[18px]">verified_user</span>
+              <span>Demo for Hackathon Judges</span>
+              <span className="hidden md:inline text-red-100 font-normal">
+                — Instant 1-click access without OTP
+              </span>
+            </div>
 
-      {/* Red Demo Login Bar for Hackathon Judges */}
-      <div className="w-full bg-red-600 text-white border-b border-red-700">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs md:text-sm font-semibold">
-            <span className="material-symbols-outlined text-[18px]">verified_user</span>
-            <span>Demo for Hackathon Judges</span>
-            <span className="hidden md:inline text-red-100 font-normal">
-              — Instant 1-click access without OTP
-            </span>
-          </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg('');
+                  verifyOtpMutation.mutate({ mobile: '9876543210', otp: '123456', city: selectedCity });
+                }}
+                disabled={verifyOtpMutation.isPending}
+                className="px-3.5 py-1.5 rounded-md bg-white text-red-700 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[15px]">admin_panel_settings</span>
+                <span>Demo 1 (@pulse_indore)</span>
+              </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setErrorMsg('');
-                verifyOtpMutation.mutate({ mobile: '9876543210', otp: '123456', city: selectedCity });
-              }}
-              disabled={verifyOtpMutation.isPending}
-              className="px-3.5 py-1.5 rounded-md bg-white text-red-700 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
-            >
-              <span className="material-symbols-outlined text-[15px]">admin_panel_settings</span>
-              <span>Demo 1 (@pulse_indore)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setErrorMsg('');
-                verifyOtpMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
-              }}
-              disabled={verifyOtpMutation.isPending}
-              className="px-3.5 py-1.5 rounded-md bg-red-800 text-white hover:bg-red-900 border border-red-400/40 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
-            >
-              <span className="material-symbols-outlined text-[15px]">person</span>
-              <span>Demo 2 (@dhanush)</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg('');
+                  verifyOtpMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
+                }}
+                disabled={verifyOtpMutation.isPending}
+                className="px-3.5 py-1.5 rounded-md bg-red-800 text-white hover:bg-red-900 border border-red-400/40 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[15px]">person</span>
+                <span>Demo 2 (@dhanush)</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -257,8 +279,8 @@ const Onboarding = () => {
           </div>
         </section>
 
-        {/* Right Column: Compact City Selector + Active Login / Sign Up */}
-        <section className="lg:col-span-5 w-full lg:sticky lg:top-6">
+        {/* Right Column: Active Login / Sign Up */}
+        <section className="lg:col-span-5 w-full lg:sticky lg:top-32">
           <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-6 shadow-sm flex flex-col gap-5">
             {/* Active Login / Sign Up Switcher */}
             <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-container-low border border-outline-variant/30">
@@ -286,33 +308,12 @@ const Onboarding = () => {
               </button>
             </div>
 
-            {/* Minimized Compact City Selector */}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-on-surface-variant">
-                  Select City
-                </label>
-                <span className="text-[11px] text-primary font-semibold">{selectedCity}</span>
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {CITIES_DATA.map((city) => {
-                  const isActive = selectedCity === city.id;
-                  return (
-                    <button
-                      key={city.id}
-                      type="button"
-                      onClick={() => setSelectedCity(city.id)}
-                      className={`py-2 px-2 rounded-md text-xs font-semibold border transition-colors ${
-                        isActive
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30 hover:text-on-surface hover:border-outline'
-                      }`}
-                    >
-                      {city.name}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/30">
+              <span className="text-on-surface-variant">Active City</span>
+              <span className="font-semibold text-primary flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px]">location_on</span>
+                <span>{selectedCity}</span>
+              </span>
             </div>
 
             {/* Error Alert */}
