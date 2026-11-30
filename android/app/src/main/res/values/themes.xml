@@ -1,0 +1,4 @@
+<resources>
+    <!-- Base application theme (needed for launcher) -->
+    <style name="Theme.CityWave" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
