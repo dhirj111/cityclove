@@ -4,33 +4,74 @@ import { useMutation } from '@tanstack/react-query';
 import useAuthStore from '../store/authStore';
 import useUIStore from '../store/uiStore';
 import apiClient from '../api/axios';
-import { CITIES } from '../utils/constants';
 
 const CITIES_DATA = [
-  { id: 'Indore', name: 'Indore', icon: 'location_city', activeClass: 'bg-primary text-on-primary', idleClass: 'bg-primary-container text-on-primary-container' },
-  { id: 'Bhopal', name: 'Bhopal', icon: 'account_balance', activeClass: 'bg-primary text-on-primary', idleClass: 'bg-secondary-fixed text-on-secondary-fixed' },
-  { id: 'Ujjain', name: 'Ujjain', icon: 'temple_hindu', activeClass: 'bg-primary text-on-primary', idleClass: 'bg-tertiary-fixed text-on-tertiary-fixed-variant' },
-  { id: 'Dewas', name: 'Dewas', icon: 'factory', activeClass: 'bg-primary text-on-primary', idleClass: 'bg-primary-fixed text-on-primary-fixed' }
+  { id: 'Indore', name: 'Indore' },
+  { id: 'Bhopal', name: 'Bhopal' },
+  { id: 'Ujjain', name: 'Ujjain' },
+  { id: 'Dewas', name: 'Dewas' },
+];
+
+const PLATFORM_PILLARS = [
+  {
+    icon: 'forum',
+    title: 'Live City Community',
+    desc: 'Local posts, news updates, discussions, comments, polls, and real-time community interactions.',
+  },
+  {
+    icon: 'map',
+    title: 'Smart Civic Map',
+    desc: 'GPS-based civic issue reporting, ward-wise incident mapping, public alerts, and location-based updates.',
+  },
+  {
+    icon: 'storefront',
+    title: 'Local Business Digitization',
+    desc: 'Digital storefronts, product catalogues, shop discovery, customer reviews, and business inquiries.',
+  },
+  {
+    icon: 'agriculture',
+    title: 'Farmer & Producer Connect',
+    desc: 'Connect local farmers, dairy suppliers, and MSME producers directly with nearby consumers.',
+  },
+  {
+    icon: 'chat',
+    title: 'Unified Communication',
+    desc: 'Personal messaging, business inquiries, and community discussion rooms.',
+  },
+  {
+    icon: 'campaign',
+    title: 'City Hall & Public Alerts',
+    desc: 'Dedicated space for municipal updates, civic discussions, and awareness of local issues.',
+  },
 ];
 
 const Onboarding = () => {
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
   const [selectedCity, setSelectedCity] = useState('Indore');
   const [phone, setPhone] = useState('');
-  const [step, setStep] = useState('phone'); // phone, otp
+  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
+  const [isSeller, setIsSeller] = useState(false);
+  const [step, setStep] = useState('phone'); // 'phone' | 'otp'
   const [otp, setOtp] = useState('');
-  
+  const [receivedOtpHint, setReceivedOtpHint] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  
+
   const { setCity } = useUIStore();
   const { setAuth } = useAuthStore();
   const navigate = useNavigate();
 
   const sendOtpMutation = useMutation({
     mutationFn: (phoneStr) => apiClient.post('/auth/request-otp', { mobile: phoneStr }),
+    onSuccess: (res) => {
+      const hint = res?.data?.dev_otp || '';
+      setReceivedOtpHint(hint);
+      setStep('otp');
+      setErrorMsg('');
+    },
     onError: (err) => {
-      console.error('Send OTP Error:', err);
       setErrorMsg(err.message || err.error || 'Failed to send OTP. Please try again.');
-    }
+    },
   });
 
   const verifyOtpMutation = useMutation({
@@ -41,130 +82,363 @@ const Onboarding = () => {
       navigate('/feed');
     },
     onError: (err) => {
-      console.error('Verify OTP Error:', err);
-      setErrorMsg(err.message || err.error || 'Invalid OTP. Please try again.');
-    }
+      setErrorMsg(err.message || err.error || 'Authentication failed. Please try again.');
+    },
   });
 
   const handlePhoneSubmit = (e) => {
     e.preventDefault();
-    if (phone.length !== 10) return;
+    if (phone.length !== 10) {
+      setErrorMsg('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (authMode === 'signup' && !displayName.trim()) {
+      setErrorMsg('Please enter your name to create an account.');
+      return;
+    }
     setErrorMsg('');
-    sendOtpMutation.mutate(phone, {
-      onSuccess: () => {
-        setStep('otp');
-        setErrorMsg('');
-      }
-    });
+    sendOtpMutation.mutate(phone);
   };
 
   const handleOtpSubmit = (e) => {
     e.preventDefault();
     if (otp.length !== 6) return;
     setErrorMsg('');
-    verifyOtpMutation.mutate({ mobile: phone, otp, city: selectedCity });
+    verifyOtpMutation.mutate({
+      mobile: phone,
+      otp,
+      city: selectedCity,
+      ...(authMode === 'signup'
+        ? {
+            displayName: displayName.trim(),
+            username: username.trim() || undefined,
+            isSeller,
+          }
+        : {}),
+    });
+  };
+
+  const switchMode = (mode) => {
+    setAuthMode(mode);
+    setStep('phone');
+    setOtp('');
+    setReceivedOtpHint('');
+    setErrorMsg('');
   };
 
   useEffect(() => {
-    // Auto-focus the input on desktop for faster onboarding
-    if (window.innerWidth > 768) {
+    if (window.innerWidth > 768 && step === 'phone') {
       document.getElementById('phone-input')?.focus();
     }
-  }, [step]);
+  }, [step, authMode]);
 
   return (
     <div className="bg-surface text-on-surface min-h-screen flex flex-col font-body-md antialiased selection:bg-primary-fixed-dim selection:text-on-primary-fixed">
-      <main className="flex-1 w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12 flex flex-col items-center justify-center relative">
-        {/* Subtle Background Glow Elements (Atmospheric) */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary-fixed-dim/20 rounded-full blur-[100px] -z-10 pointer-events-none"></div>
-        
-        {/* Brand Identifier */}
-        <div className="mb-10 font-headline-md text-headline-md text-primary tracking-tight flex items-center gap-2">
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>waves</span>
-          CityClove
-        </div>
-
-        {/* Main Intent Heading */}
-        <h1 className="font-display-lg text-display-lg text-center mb-12 max-w-2xl text-on-surface">
-          Select your city
-        </h1>
-
-        {/* High-End Bento Grid for City Selection */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 w-full max-w-4xl mb-14" id="city-selection-grid">
-          {CITIES_DATA.map((city) => {
-            const isActive = selectedCity === city.id;
-            return (
-              <button 
-                key={city.id}
-                onClick={() => setSelectedCity(city.id)}
-                className={`city-card group relative bg-surface-container-lowest rounded-[16px] p-6 flex flex-col items-center justify-center gap-4 cursor-pointer glass-shadow transition-all duration-300 hover:-translate-y-1 active:scale-95 text-left w-full ${
-                  isActive ? 'ring-2 ring-primary' : 'ring-1 ring-transparent hover:ring-outline-variant hover:glass-shadow-hover'
-                }`}
-              >
-                <div className={`absolute inset-0 bg-primary/5 rounded-[16px] transition-opacity ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}></div>
-                
-                <div className={`relative w-16 h-16 rounded-full flex items-center justify-center shadow-md transition-colors duration-300 ${
-                  isActive ? city.activeClass : `${city.idleClass} group-hover:bg-primary group-hover:text-on-primary`
-                }`}>
-                  <span className="material-symbols-outlined" style={{ fontSize: '32px', fontVariationSettings: "'FILL' 1" }}>{city.icon}</span>
-                </div>
-                
-                <span className="font-headline-md text-headline-md text-on-surface relative">{city.name}</span>
-                
-                <div className={`absolute top-4 right-4 w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-0'}`}>
-                  <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>check</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Login Input Section */}
-        <div className="w-full max-w-md flex flex-col gap-6 transform transition-all duration-500 translate-y-0 opacity-100" id="login-section">
-          {errorMsg && (
-            <div className="p-4 rounded-xl bg-error-container text-on-error-container border border-error/20 flex items-start gap-3 shadow-sm animate-shake">
-              <span className="material-symbols-outlined text-error mt-0.5">error</span>
-              <div className="font-body-md text-body-md">{errorMsg}</div>
+      {/* Compact Top Bar */}
+      <header className="w-full border-b border-outline-variant/30 bg-surface-container-lowest">
+        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-[20px]">location_city</span>
             </div>
-          )}
+            <span className="font-headline-md text-lg font-bold tracking-tight text-on-surface">
+              CityClove
+            </span>
+            <span className="hidden sm:inline-block text-xs text-on-surface-variant border-l border-outline-variant/50 pl-2.5 ml-1">
+              Hyperlocal City Connection Platform
+            </span>
+          </div>
 
-          {step === 'phone' ? (
-            <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-6">
-              <div className="flex flex-col gap-2">
-                <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="phone-input">Phone Number</label>
-                <div className="relative group">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-body-lg text-body-lg text-on-surface-variant z-10 pointer-events-none">+91</span>
-                  <input 
-                    id="phone-input"
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="Enter your number"
-                    className="w-full h-[56px] pl-[52px] pr-4 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-4 focus:ring-primary-fixed-dim/50 transition-all outline-none font-body-lg text-body-lg text-on-surface glass-shadow hover:border-outline"
-                  />
+          <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+            <span className="w-2 h-2 rounded-full bg-emerald-600" />
+            <span className="font-medium">Indore · Bhopal · Ujjain · Dewas</span>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Split Layout */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-8 md:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        {/* Left Column: Platform Vision & 6 Core Pillars */}
+        <section className="lg:col-span-7 flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-md bg-surface-container-low border border-outline-variant/40 text-xs font-semibold text-primary">
+              <span className="material-symbols-outlined text-[15px]">hub</span>
+              <span>Unified Civic & Local Commerce Network</span>
+            </div>
+
+            <h1 className="font-headline-md text-3xl md:text-4xl font-bold tracking-tight text-on-surface leading-tight">
+              CityClove – Hyperlocal City Connection Platform
+            </h1>
+
+            <p className="text-sm md:text-base text-on-surface-variant leading-relaxed">
+              CityClove digitally connects citizens, farmers, local businesses, MSMEs, and civic
+              authorities within a city—bringing real-time community discussions, local news,
+              ward-level incident mapping, local shop discovery, agricultural product listings, and
+              business digitization onto a single platform.
+            </p>
+          </div>
+
+          {/* 6 Core Feature Pillars */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {PLATFORM_PILLARS.map((pillar) => (
+              <div
+                key={pillar.title}
+                className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 flex items-start gap-3"
+              >
+                <div className="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[18px]">{pillar.icon}</span>
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-on-surface leading-snug">
+                    {pillar.title}
+                  </h2>
+                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                    {pillar.desc}
+                  </p>
                 </div>
               </div>
-              
-              <button 
-                type="submit" 
-                disabled={phone.length !== 10 || sendOtpMutation.isPending}
-                className="btn-primary disabled:opacity-50"
-              >
-                {sendOtpMutation.isPending ? 'Sending...' : 'Continue'}
-                <span className="material-symbols-outlined">arrow_forward</span>
-              </button>
+            ))}
+          </div>
 
-              {/* Instant 1-Click Direct Demo Login */}
-              <div className="flex flex-col gap-2.5 pt-1">
-                <div className="flex items-center gap-2">
-                  <div className="h-px bg-outline-variant/40 flex-1" />
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Instant 1-Click Login</span>
-                  <div className="h-px bg-outline-variant/40 flex-1" />
+          {/* Outcome / Impact Strip */}
+          <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant leading-relaxed">
+            <span className="font-semibold text-on-surface">Mission: </span>
+            By connecting local producers directly with consumers, enabling citizens to report and
+            discuss civic problems, and helping small businesses establish digital storefronts,
+            CityClove strengthens local economies, improves civic participation, promotes digital
+            inclusion, and supports cleaner, better-connected cities.
+          </div>
+        </section>
+
+        {/* Right Column: Compact City Selector + Login / Sign Up + Demo 1 & Demo 2 */}
+        <section className="lg:col-span-5 w-full">
+          <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-6 shadow-sm flex flex-col gap-5">
+            {/* Active Login / Sign Up Switcher */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-container-low border border-outline-variant/30">
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                  authMode === 'login'
+                    ? 'bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant/30'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                  authMode === 'signup'
+                    ? 'bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant/30'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            {/* Minimized Compact City Selector */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-on-surface-variant">
+                  Select City
+                </label>
+                <span className="text-[11px] text-primary font-medium">{selectedCity}</span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {CITIES_DATA.map((city) => {
+                  const isActive = selectedCity === city.id;
+                  return (
+                    <button
+                      key={city.id}
+                      type="button"
+                      onClick={() => setSelectedCity(city.id)}
+                      className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-colors ${
+                        isActive
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant/30 hover:text-on-surface hover:border-outline'
+                      }`}
+                    >
+                      {city.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Error Alert */}
+            {errorMsg && (
+              <div className="p-3 rounded-lg bg-error-container text-on-error-container border border-error/20 flex items-start gap-2 text-xs">
+                <span className="material-symbols-outlined text-[16px] text-error shrink-0 mt-0.5">
+                  error
+                </span>
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Phone / Sign Up Form vs OTP Verification */}
+            {step === 'phone' ? (
+              <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-4">
+                {authMode === 'signup' && (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-semibold text-on-surface-variant" htmlFor="signup-name">
+                        Full Name *
+                      </label>
+                      <input
+                        id="signup-name"
+                        type="text"
+                        required
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="e.g. Aarav Sharma"
+                        className="w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-semibold text-on-surface-variant" htmlFor="signup-username">
+                          Username (optional)
+                        </label>
+                        <input
+                          id="signup-username"
+                          type="text"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                          placeholder="aarav_indore"
+                          className="w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-semibold text-on-surface-variant">
+                          Account Type
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setIsSeller((v) => !v)}
+                          className={`h-11 px-3 rounded-lg border text-xs font-semibold flex items-center justify-between transition-colors ${
+                            isSeller
+                              ? 'bg-primary-container text-on-primary-container border-primary/40'
+                              : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40'
+                          }`}
+                        >
+                          <span>{isSeller ? 'Seller / Farmer' : 'Citizen'}</span>
+                          <span className="material-symbols-outlined text-[16px]">
+                            {isSeller ? 'storefront' : 'person'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-on-surface-variant" htmlFor="phone-input">
+                    Mobile Number *
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant pointer-events-none">
+                      +91
+                    </span>
+                    <input
+                      id="phone-input"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="10-digit mobile number"
+                      className="w-full h-11 pl-12 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface tabular-nums"
+                    />
+                  </div>
                 </div>
 
-                {/* Direct Button for Demo User */}
+                <button
+                  type="submit"
+                  disabled={phone.length !== 10 || sendOtpMutation.isPending}
+                  className="w-full h-11 rounded-lg bg-primary text-on-primary text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
+                >
+                  <span>
+                    {sendOtpMutation.isPending
+                      ? 'Sending verification code...'
+                      : authMode === 'signup'
+                      ? 'Sign Up & Send Code'
+                      : 'Login with OTP'}
+                  </span>
+                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleOtpSubmit} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-on-surface-variant" htmlFor="otp-input">
+                      Verification Code
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setStep('phone')}
+                      className="text-xs text-primary hover:underline font-medium"
+                    >
+                      Change number
+                    </button>
+                  </div>
+                  <p className="text-xs text-on-surface-variant">
+                    Sent to +91 {phone}
+                  </p>
+                  {receivedOtpHint && (
+                    <div className="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 flex items-center justify-between text-xs">
+                      <span className="text-on-surface-variant">
+                        Demo verification code: <strong className="text-on-surface tabular-nums">{receivedOtpHint}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOtp(receivedOtpHint)}
+                        className="text-primary font-semibold hover:underline"
+                      >
+                        Fill code
+                      </button>
+                    </div>
+                  )}
+                  <input
+                    id="otp-input"
+                    type="text"
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit code"
+                    className="w-full h-12 px-4 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-base text-center tracking-[0.4em] text-on-surface tabular-nums"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={otp.length !== 6 || verifyOtpMutation.isPending}
+                  className="w-full h-11 rounded-lg bg-primary text-on-primary text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
+                >
+                  <span>
+                    {verifyOtpMutation.isPending
+                      ? 'Verifying...'
+                      : authMode === 'signup'
+                      ? 'Complete Sign Up'
+                      : 'Verify & Enter City'}
+                  </span>
+                  <span className="material-symbols-outlined text-[18px]">login</span>
+                </button>
+              </form>
+            )}
+
+            {/* Instant Demo Accounts (No Emojis) */}
+            <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/30">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                Instant Demo Access
+              </span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -172,19 +446,20 @@ const Onboarding = () => {
                     verifyOtpMutation.mutate({ mobile: '9876543210', otp: '123456', city: selectedCity });
                   }}
                   disabled={verifyOtpMutation.isPending}
-                  className="w-full py-3 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-primary/30 text-primary text-sm font-bold flex items-center justify-between transition-all hover:-translate-y-0.5 active:scale-98 shadow-sm group"
+                  className="p-3 rounded-xl bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/40 text-left flex items-center justify-between gap-2 transition-colors disabled:opacity-50"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm font-bold shadow-xs">⚡</span>
-                    <div className="text-left">
-                      <div className="text-xs font-bold text-on-surface group-hover:text-primary transition-colors">Direct Login as Demo User</div>
-                      <div className="text-[10px] text-on-surface-variant font-normal">@pulse_indore · Admin & Publisher</div>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[18px]">verified_user</span>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-on-surface truncate">Demo 1</div>
+                      <div className="text-[11px] text-on-surface-variant truncate">@pulse_indore · Admin</div>
                     </div>
                   </div>
-                  <span className="material-symbols-outlined text-sm text-primary">login</span>
+                  <span className="material-symbols-outlined text-[16px] text-primary shrink-0">arrow_forward</span>
                 </button>
 
-                {/* Direct Button for Dhanush */}
                 <button
                   type="button"
                   onClick={() => {
@@ -192,65 +467,23 @@ const Onboarding = () => {
                     verifyOtpMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
                   }}
                   disabled={verifyOtpMutation.isPending}
-                  className="w-full py-3 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-emerald-500/30 text-emerald-600 text-sm font-bold flex items-center justify-between transition-all hover:-translate-y-0.5 active:scale-98 shadow-sm group"
+                  className="p-3 rounded-xl bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/40 text-left flex items-center justify-between gap-2 transition-colors disabled:opacity-50"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold shadow-xs">👤</span>
-                    <div className="text-left">
-                      <div className="text-xs font-bold text-on-surface group-hover:text-emerald-600 transition-colors">Direct Login as Dhanush</div>
-                      <div className="text-[10px] text-on-surface-variant font-normal">@dhanush · Citizen & Reviewer</div>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[18px]">person</span>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-on-surface truncate">Demo 2</div>
+                      <div className="text-[11px] text-on-surface-variant truncate">@dhanush · Citizen</div>
                     </div>
                   </div>
-                  <span className="material-symbols-outlined text-sm text-emerald-600">login</span>
+                  <span className="material-symbols-outlined text-[16px] text-emerald-700 shrink-0">arrow_forward</span>
                 </button>
               </div>
-            </form>
-          ) : (
-            <form onSubmit={handleOtpSubmit} className="flex flex-col gap-6">
-              <div className="flex flex-col gap-2">
-                <label className="font-label-md text-label-md text-on-surface-variant" htmlFor="otp-input">Verification Code</label>
-                <p className="font-label-sm text-label-sm text-on-surface-variant mb-2">Sent to +91 {phone} <button type="button" onClick={() => setStep('phone')} className="text-primary hover:underline ml-1">Edit</button></p>
-                <div className="relative group">
-                  <input 
-                    id="otp-input"
-                    type="text"
-                    required
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="123456"
-                    className="w-full h-[56px] px-4 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-4 focus:ring-primary-fixed-dim/50 transition-all outline-none font-body-lg text-body-lg text-center tracking-[0.5em] text-on-surface glass-shadow hover:border-outline"
-                  />
-                </div>
-              </div>
-              
-              <button 
-                type="submit" 
-                disabled={otp.length !== 6 || verifyOtpMutation.isPending}
-                className="btn-primary disabled:opacity-50"
-              >
-                {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify & Enter City'}
-                <span className="material-symbols-outlined">login</span>
-              </button>
-
-              <div className="flex justify-between items-center text-xs pt-1">
-                <button
-                  type="button"
-                  onClick={() => setOtp('123456')}
-                  className="text-primary hover:underline font-bold"
-                >
-                  ⚡ Auto-fill Demo Code (123456)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep('phone')}
-                  className="text-on-surface-variant hover:underline"
-                >
-                  Back to number
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   );

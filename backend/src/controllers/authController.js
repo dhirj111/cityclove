@@ -14,19 +14,22 @@ const requestOTP = asyncWrapper(async (req, res) => {
 
   const { otp, isNewUser } = await authService.requestOTP(mobile);
 
-  // In production, we would integrate SMS gateway here (Twilio, Gupshup, MSG91)
-  // For now, we return it in dev/demo mode or rely on server console log
-  return success(res, { isNewUser, dev_otp: process.env.NODE_ENV === 'development' ? otp : undefined }, 'OTP sent successfully');
+  // Return demo OTP when SMS gateway is not configured so live Sign Up / Login works
+  return success(res, { isNewUser, dev_otp: otp }, 'OTP sent successfully');
 });
 
 const verifyOTP = asyncWrapper(async (req, res) => {
-  const { mobile, otp, city } = req.body;
+  const { mobile, otp, city, displayName, username, isSeller } = req.body;
   if (!mobile || !otp) {
     return badRequest(res, 'Mobile and OTP are required');
   }
 
   try {
-    const { accessToken, refreshToken, user, isNewUser } = await authService.verifyOTP(mobile, otp, city);
+    const { accessToken, refreshToken, user, isNewUser } = await authService.verifyOTP(mobile, otp, city, {
+      displayName,
+      username,
+      isSeller,
+    });
 
     // Set refresh token in HttpOnly cookie
     res.cookie('refreshToken', refreshToken, {

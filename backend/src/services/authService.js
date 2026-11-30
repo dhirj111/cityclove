@@ -91,7 +91,7 @@ const requestOTP = async (mobile) => {
 
 // ── Verify OTP ─────────────────────────────────────────────────
 
-const verifyOTP = async (mobile, otp, city) => {
+const verifyOTP = async (mobile, otp, city, profileMeta = {}) => {
   // Demo users shortcut (pulse_indore, dhanush, etc.)
   const demoList = DEMO_USERS || [DEMO_USER];
   const demoUserMatch = demoList.find((d) => d.mobile === mobile && d.otp === otp);
@@ -162,15 +162,19 @@ const verifyOTP = async (mobile, otp, city) => {
       if (!city) throw new Error('City is required for new users');
       const { v4: uuidv4 } = require('uuid');
       const mobileHash = await bcrypt.hash(mobile, SALT_ROUNDS);
+      const cleanUsername = profileMeta.username
+        ? profileMeta.username.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24)
+        : `citizen_${Date.now().toString().slice(-6)}`;
       const newUser = {
         _id: uuidv4(),
         mobile: mobileHash,
-        username: `user_${Date.now()}`,
-        displayName: '',
+        username: cleanUsername || `citizen_${Date.now().toString().slice(-6)}`,
+        displayName: (profileMeta.displayName || '').trim() || 'Citizen',
         bio: '',
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`,
+        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${cleanUsername || Date.now()}`,
         city,
         role: 'user',
+        isSeller: Boolean(profileMeta.isSeller),
         isAnonymous: false,
         joinedRooms: [],
         bookmarks: [],
@@ -237,14 +241,21 @@ const verifyOTP = async (mobile, otp, city) => {
 
     if (!city) throw new Error('City is required for new users');
     const mobileHash = await bcrypt.hash(mobile, SALT_ROUNDS);
+    let cleanUsername = profileMeta.username
+      ? profileMeta.username.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24)
+      : `citizen_${Date.now().toString().slice(-6)}`;
+    if (!cleanUsername) cleanUsername = `citizen_${Date.now().toString().slice(-6)}`;
+    const existingUsername = await User.findOne({ username: cleanUsername }).lean();
+    if (existingUsername) cleanUsername = `${cleanUsername}_${Date.now().toString().slice(-4)}`;
     const newUser = await User.create({
       mobile: mobileHash,
-      username: `user_${Date.now()}`,
-      displayName: '',
+      username: cleanUsername,
+      displayName: (profileMeta.displayName || '').trim() || cleanUsername,
       bio: '',
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`,
+      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${cleanUsername}`,
       city,
       role: 'user',
+      isSeller: Boolean(profileMeta.isSeller),
       isAnonymous: false,
       joinedRooms: [],
       bookmarks: [],
