@@ -101,7 +101,7 @@ const ShopPage = () => {
     );
   }
 
-  const catMeta = SHOP_CATEGORY_MAP[shop.category] || { icon: '🏪', label: 'Shop' };
+  const catMeta = SHOP_CATEGORY_MAP[shop.category] || { icon: 'storefront', label: 'Shop' };
   const isOwner = isAuthenticated && user?._id === shop.owner?._id;
 
   const handleCopyUrl = () => {
@@ -113,37 +113,40 @@ const ShopPage = () => {
   return (
     <div className="w-full pb-12 px-margin-mobile sm:px-0 space-y-5">
       {/* Top Storefront Card */}
-      <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-5 space-y-4">
+      <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">
-                {catMeta.icon} {catMeta.label}
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-primary/10 text-primary">
+                <span className="material-symbols-outlined text-[14px]">{catMeta.icon}</span>
+                <span>{catMeta.label}</span>
               </span>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
                   shop.isOpen ? 'bg-emerald-500/15 text-emerald-700' : 'bg-error-container text-on-error-container'
                 }`}
               >
-                {shop.isOpen ? '● OPEN NOW' : '● CLOSED'}
+                {shop.isOpen ? 'OPEN NOW' : 'CLOSED'}
               </span>
-              <span className="text-xs font-bold text-amber-600">
-                ⭐ {shop.ratingAverage || 'New'} ({shop.ratingCount || 0} reviews)
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 tabular-nums">
+                <span className="material-symbols-outlined text-[14px]">star</span>
+                <span>{shop.ratingAverage || 'New'} ({shop.ratingCount || 0} reviews)</span>
               </span>
             </div>
 
-            <h1 className="text-2xl font-extrabold text-on-surface">{shop.name}</h1>
+            <h1 className="text-2xl font-bold text-on-surface">{shop.name}</h1>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-mono font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
+              <span className="font-mono font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-md">
                 cityclove.com/shop/{shop.slug}
               </span>
               <button
                 type="button"
                 onClick={handleCopyUrl}
-                className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-variant text-on-surface-variant font-semibold"
+                className="px-2.5 py-1 rounded-md bg-surface-container hover:bg-surface-variant text-on-surface-variant font-semibold inline-flex items-center gap-1"
               >
-                {copied ? '✓ Copied' : 'Copy Link'}
+                <span className="material-symbols-outlined text-[13px]">{copied ? 'check' : 'content_copy'}</span>
+                <span>{copied ? 'Copied' : 'Copy Link'}</span>
               </button>
             </div>
           </div>
@@ -154,7 +157,7 @@ const ShopPage = () => {
                 type="button"
                 onClick={() => toggleOpenMutation.mutate(!shop.isOpen)}
                 disabled={toggleOpenMutation.isPending}
-                className="px-4 py-2 rounded-xl text-xs font-bold border border-outline-variant bg-surface-container hover:bg-surface-variant"
+                className="px-4 py-2 rounded-lg text-xs font-semibold border border-outline-variant bg-surface-container hover:bg-surface-variant"
               >
                 {shop.isOpen ? 'Mark Closed' : 'Mark Open'}
               </button>
@@ -166,9 +169,10 @@ const ShopPage = () => {
                   }
                 }}
                 disabled={deleteShopMutation.isPending}
-                className="px-3 py-2 rounded-xl text-xs font-bold bg-error-container text-on-error-container hover:opacity-90"
+                className="px-3 py-2 rounded-lg text-xs font-semibold bg-error-container text-on-error-container hover:opacity-90 inline-flex items-center gap-1"
               >
-                🗑 Delete Store
+                <span className="material-symbols-outlined text-[14px]">delete</span>
+                <span>Delete Store</span>
               </button>
             </div>
           )}
@@ -181,16 +185,17 @@ const ShopPage = () => {
         {/* Services Offered */}
         {shop.servicesOffered?.length > 0 && (
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
               Services Offered
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {shop.servicesOffered.map((srv, idx) => (
                 <span
                   key={idx}
-                  className="px-3 py-1 rounded-full text-xs font-semibold bg-surface-container text-on-surface"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-container text-on-surface"
                 >
-                  ✓ {srv}
+                  <span className="material-symbols-outlined text-[13px] text-emerald-600">check</span>
+                  <span>{srv}</span>
                 </span>
               ))}
             </div>
@@ -222,23 +227,27 @@ const ShopPage = () => {
 
           <div className="p-3 rounded-xl bg-surface-container-low space-y-1">
             <div className="text-[11px] font-bold uppercase text-on-surface-variant">Shop Location & Coverage</div>
-            <div className="text-xs font-semibold text-on-surface">
-              📍 {shop.location?.address || shop.location?.wardName || shop.city}
-              {shop.location?.wardNumber && ` (Ward ${shop.location.wardNumber})`}
+            <div className="text-xs font-semibold text-on-surface flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px] text-primary">location_on</span>
+              <span>
+                {shop.location?.address || shop.location?.wardName || shop.city}
+                {shop.location?.wardNumber && ` (Ward ${shop.location.wardNumber})`}
+              </span>
             </div>
-            <div className="text-[11px] font-mono text-on-surface-variant">
+            <div className="text-[11px] font-mono text-on-surface-variant tabular-nums">
               GPS: {shop.location?.lat}, {shop.location?.lng}
             </div>
             <div className="pt-1 flex flex-wrap gap-1">
               {shop.areasCovered?.allAreas ? (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700">
-                  ✓ Serves All Areas in {shop.city}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-700">
+                  <span className="material-symbols-outlined text-[12px]">check_circle</span>
+                  <span>Serves All Areas in {shop.city}</span>
                 </span>
               ) : (
                 shop.areasCovered?.wards?.map((w) => (
                   <span
                     key={w.wardNumber}
-                    className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary"
+                    className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 text-primary"
                   >
                     Ward {w.wardNumber} · {w.wardName}
                   </span>
@@ -252,13 +261,15 @@ const ShopPage = () => {
         {(shop.registrations?.kiranaVyapariSanghNumber || shop.registrations?.msmeNumber) && (
           <div className="flex flex-wrap gap-2 pt-1">
             {shop.registrations?.kiranaVyapariSanghNumber && (
-              <span className="px-3 py-1 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30">
-                🪪 Vyapari Sangh Kirana No: {shop.registrations.kiranaVyapariSanghNumber}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-800 border border-amber-500/30">
+                <span className="material-symbols-outlined text-[14px]">badge</span>
+                <span>Vyapari Sangh Kirana No: {shop.registrations.kiranaVyapariSanghNumber}</span>
               </span>
             )}
             {shop.registrations?.msmeNumber && (
-              <span className="px-3 py-1 rounded-xl text-xs font-bold bg-indigo-500/15 text-indigo-800 border border-indigo-500/30">
-                🏭 MSME / Udyam No: {shop.registrations.msmeNumber}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-500/15 text-indigo-800 border border-indigo-500/30">
+                <span className="material-symbols-outlined text-[14px]">factory</span>
+                <span>MSME / Udyam No: {shop.registrations.msmeNumber}</span>
               </span>
             )}
           </div>
@@ -266,9 +277,12 @@ const ShopPage = () => {
       </div>
 
       {/* Products Sold Section (Owner can add & delete products) */}
-      <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-4 sm:p-5 space-y-4">
+      <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-on-surface">🛒 Products Sold</h2>
+          <h2 className="text-base font-bold text-on-surface flex items-center gap-2">
+            <span className="material-symbols-outlined text-[18px] text-primary">inventory_2</span>
+            <span>Products Sold</span>
+          </h2>
           <span className="text-xs font-semibold text-on-surface-variant">
             {shop.products?.length || 0} items
           </span>
@@ -345,10 +359,10 @@ const ShopPage = () => {
                     type="button"
                     onClick={() => deleteProductMutation.mutate(prod._id)}
                     disabled={deleteProductMutation.isPending}
-                    className="p-1.5 rounded-lg text-error hover:bg-error-container/50 text-xs font-bold"
+                    className="p-1.5 rounded-lg text-error hover:bg-error-container/50 flex items-center justify-center"
                     title="Delete product"
                   >
-                    🗑
+                    <span className="material-symbols-outlined text-[16px]">delete</span>
                   </button>
                 )}
               </div>
@@ -360,17 +374,20 @@ const ShopPage = () => {
       {/* Two-Column Panels: Reviews & Ratings + Message to Shop */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Reviews & Ratings Panel */}
-        <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-4 space-y-4">
+        <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-on-surface">⭐ Reviews & Ratings</h2>
-            <span className="text-xs font-bold text-amber-600">
+            <h2 className="text-base font-bold text-on-surface flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[18px] text-amber-600">star</span>
+              <span>Reviews & Ratings</span>
+            </h2>
+            <span className="text-xs font-semibold text-amber-700 tabular-nums">
               {shop.ratingAverage || 0} / 5 ({shop.ratingCount || 0})
             </span>
           </div>
 
           {isOwner ? (
-            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant flex items-center gap-2.5">
-              <span className="text-lg">🏪</span>
+            <div className="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant flex items-center gap-2.5">
+              <span className="material-symbols-outlined text-[20px] text-primary">storefront</span>
               <div>
                 <span className="font-bold text-on-surface">Owner View</span>
                 <p className="mt-0.5">Shop owners cannot rate or review their own shop. Customer feedback will appear here.</p>
@@ -443,18 +460,21 @@ const ShopPage = () => {
         </div>
 
         {/* Message to Shop Panel */}
-        <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-4 flex flex-col justify-between space-y-4">
+        <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-4 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
-            <h2 className="text-base font-bold text-on-surface">💬 Message to Shop</h2>
+            <h2 className="text-base font-bold text-on-surface flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[18px] text-primary">chat</span>
+              <span>Message to Shop</span>
+            </h2>
 
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {!shop.messages?.length ? (
                 <p className="text-xs text-on-surface-variant text-center py-6">
-                  No messages yet. Ask about availability, pricing, or delivery!
+                  No messages yet. Ask about availability, pricing, or delivery.
                 </p>
               ) : (
                 shop.messages.map((msg) => (
-                  <div key={msg._id} className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 space-y-1">
+                  <div key={msg._id} className="p-3 rounded-lg bg-surface-container-low border border-outline-variant/20 space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-primary">
                         {msg.sender?.displayName || msg.sender?.username}
@@ -469,9 +489,9 @@ const ShopPage = () => {
           </div>
 
           {isOwner ? (
-            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="text-lg">📬</span>
+                <span className="material-symbols-outlined text-[20px] text-primary">mail</span>
                 <div>
                   <span className="font-bold text-on-surface">Owner View</span>
                   <p className="mt-0.5">

@@ -35,17 +35,15 @@ const Header = () => {
     <header className="sticky top-0 w-full z-40 bg-surface shadow-[0_4px_20px_rgba(0,0,0,0.05)] pt-safe">
       
       {/* Mobile View */}
-      <div className="flex justify-between items-center px-margin-mobile py-4 w-full md:hidden">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full overflow-hidden border border-surface-variant shadow-sm">
-            <img 
-              alt="User Profile" 
-              className="w-full h-full object-cover" 
-              src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=guest'} 
-            />
-          </div>
+      <div className="flex justify-between items-center px-margin-mobile py-3 w-full md:hidden">
+        <Link to={ROUTES.FEED} className="flex items-center gap-2.5">
+          <img
+            alt="CityClove Logo"
+            src="/logo.png"
+            className="w-9 h-9 rounded-lg object-cover border border-outline-variant/30"
+          />
           <div>
-            <h1 className="font-headline-md text-headline-md-mobile font-bold text-primary">CityClove</h1>
+            <h1 className="font-headline-md text-headline-md-mobile font-bold text-on-surface">CityClove</h1>
             {location.pathname === ROUTES.CITY_HALL && (
               <div className="flex items-center gap-1.5 mt-0.5">
                 <div className="w-2 h-2 rounded-full bg-green-500 pulse-dot"></div>
@@ -53,15 +51,15 @@ const Header = () => {
               </div>
             )}
           </div>
-        </div>
+        </Link>
 
-        {/* Top Right Mobile Controls: Alerts + Location */}
-        <div className="flex items-center gap-1">
+        {/* Top Right Mobile Controls: Alerts + User Avatar */}
+        <div className="flex items-center gap-1.5">
           <Link
             to={ROUTES.NOTIFICATIONS}
-            className={`relative p-2 rounded-full transition-all flex items-center justify-center ${
+            className={`relative p-2 rounded-lg transition-all flex items-center justify-center ${
               location.pathname === ROUTES.NOTIFICATIONS
-                ? 'bg-primary-container text-on-primary-container shadow-sm'
+                ? 'bg-primary-container text-on-primary-container'
                 : 'text-on-surface-variant hover:bg-surface-variant/50 active:scale-95'
             }`}
             title="Alerts & Notifications"
@@ -73,33 +71,35 @@ const Header = () => {
               notifications
             </span>
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-error text-on-error text-[9px] font-bold border-2 border-surface">
+              <span className="absolute top-1.5 right-1.5 flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-sm bg-error text-on-error text-[9px] font-bold border border-surface">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </Link>
-          <button className="p-2 text-primary hover:bg-surface-variant/50 transition-colors rounded-full active:scale-95 flex items-center justify-center">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>location_on</span>
-          </button>
+          <Link to={`/profile/${user?.username}`} className="w-8 h-8 rounded-lg overflow-hidden border border-outline-variant/40">
+            <img
+              alt="User Profile"
+              className="w-full h-full object-cover"
+              src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=guest'}
+            />
+          </Link>
         </div>
       </div>
 
       {/* Desktop View Header Navigation */}
-      <div className="hidden md:flex justify-between items-center px-margin-desktop py-4 max-w-container-max mx-auto w-full">
+      <div className="hidden md:flex justify-between items-center px-margin-desktop py-3 max-w-container-max mx-auto w-full">
         
-        {/* Left: Branding */}
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden border border-surface-variant shadow-sm">
-            <img 
-              alt="User Profile" 
-              className="w-full h-full object-cover" 
-              src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=guest'} 
-            />
-          </div>
+        {/* Left: CityClove Logo & Branding */}
+        <Link to={ROUTES.FEED} className="flex items-center gap-3">
+          <img
+            alt="CityClove Logo"
+            src="/logo.png"
+            className="w-10 h-10 rounded-lg object-cover border border-outline-variant/30"
+          />
           <div>
-            <h1 className="font-headline-md text-headline-md font-bold text-primary">CityClove</h1>
+            <h1 className="font-headline-md text-headline-md font-bold text-on-surface">CityClove</h1>
           </div>
-        </div>
+        </Link>
 
         {/* Center: Desktop Navigation Links */}
         <nav className="flex items-center gap-2 lg:gap-6">

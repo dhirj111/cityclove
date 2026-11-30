@@ -115,13 +115,21 @@ const Profile = () => {
                         : 'bg-primary text-on-primary border-primary hover:opacity-90'
                     }`}
                   >
-                    {toggleSellerMutation.isPending
-                      ? 'Updating...'
-                      : profile.isSeller
-                      ? '🏪 Seller Mode ON'
-                      : '🏪 Switch to Seller'}
+                    {toggleSellerMutation.isPending ? (
+                      'Updating...'
+                    ) : profile.isSeller ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px]">storefront</span>
+                        <span>Seller Mode ON</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px]">storefront</span>
+                        <span>Switch to Seller</span>
+                      </span>
+                    )}
                   </button>
-                  <button className="px-4 py-1.5 rounded-full border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors">
+                  <button className="px-4 py-1.5 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors">
                     Edit Profile
                   </button>
                 </>
@@ -165,8 +173,9 @@ const Profile = () => {
                   <span className="badge-publisher mt-1">Publisher</span>
                 )}
                 {profile.isSeller && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
-                    🏪 Verified Seller
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                    <span className="material-symbols-outlined text-[14px]">verified</span>
+                    <span>Verified Seller</span>
                   </span>
                 )}
               </h1>
@@ -181,15 +190,17 @@ const Profile = () => {
 
             <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-on-surface-variant">
               <span className="flex items-center gap-1.5">
-                <span style={{ color: cityColor }}>📍</span> {profile.city}
+                <span className="material-symbols-outlined text-[16px]" style={{ color: cityColor }}>location_on</span>
+                <span>{profile.city}</span>
                 {profile.defaultArea && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface">
                     Active Area: {profile.defaultArea}
                   </span>
                 )}
               </span>
               <span className="flex items-center gap-1.5">
-                🗓️ Joined {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                <span className="material-symbols-outlined text-[16px]">calendar_month</span>
+                <span>Joined {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
               </span>
             </div>
 
@@ -223,7 +234,8 @@ const Profile = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-on-surface flex items-center gap-2">
-                🏪 Seller Storefronts
+                <span className="material-symbols-outlined text-[18px] text-primary">storefront</span>
+                <span>Seller Storefronts</span>
               </h2>
               <p className="text-xs text-on-surface-variant">
                 Creator: <span className="font-semibold text-on-surface">@{profile.username}</span> · Default Area:{' '}
@@ -244,9 +256,9 @@ const Profile = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => setShopModalCategory(cat.id)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-surface-container-lowest text-on-surface border border-outline-variant/60 hover:border-primary hover:text-primary transition-all flex items-center gap-1.5 shadow-sm"
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest text-on-surface border border-outline-variant/60 hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5"
                   >
-                    <span>{cat.icon}</span>
+                    <span className="material-symbols-outlined text-[15px]">{cat.icon}</span>
                     <span>+ {cat.label}</span>
                   </button>
                 ))}
@@ -264,7 +276,7 @@ const Profile = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {userShops.map((shop) => {
-                const catMeta = SHOP_CATEGORY_MAP[shop.category] || { icon: '🏪', label: 'Shop' };
+                const catMeta = SHOP_CATEGORY_MAP[shop.category] || { icon: 'storefront', label: 'Shop' };
                 return (
                   <div
                     key={shop._id}
@@ -272,15 +284,16 @@ const Profile = () => {
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
-                          {catMeta.icon} {catMeta.label}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 text-primary">
+                          <span className="material-symbols-outlined text-[13px]">{catMeta.icon}</span>
+                          <span>{catMeta.label}</span>
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                             shop.isOpen ? 'bg-emerald-500/15 text-emerald-700' : 'bg-error-container text-on-error-container'
                           }`}
                         >
-                          {shop.isOpen ? '● OPEN' : '● CLOSED'}
+                          {shop.isOpen ? 'OPEN' : 'CLOSED'}
                         </span>
                       </div>
                       <h3 className="font-bold text-sm text-on-surface mt-2">{shop.name}</h3>

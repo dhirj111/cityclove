@@ -188,14 +188,15 @@ const Messages = () => {
           <div className="p-3.5 border-b border-outline-variant/30 flex items-center justify-between">
             <div>
               <h1 className="text-base font-bold text-on-surface flex items-center gap-2">
-                <span>💬</span> Inbox & Chats
+                <span className="material-symbols-outlined text-[18px] text-primary">chat</span>
+                <span>Inbox & Chats</span>
               </h1>
               <p className="text-[11px] text-on-surface-variant">Direct messages and store inquiries</p>
             </div>
             <button
               type="button"
               onClick={() => setIsNewChatModalOpen(true)}
-              className="p-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-90 flex items-center gap-1 shadow-sm"
+              className="px-2.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90 flex items-center gap-1"
               title="Start New Chat"
             >
               <span className="material-symbols-outlined text-sm">edit_square</span>
@@ -208,18 +209,18 @@ const Messages = () => {
             <button
               type="button"
               onClick={() => setFilterTab('all')}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
                 filterTab === 'all'
                   ? 'bg-surface-container-lowest text-primary shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              All ({conversations.length})
+              All (<span className="tabular-nums">{conversations.length}</span>)
             </button>
             <button
               type="button"
               onClick={() => setFilterTab('direct')}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
                 filterTab === 'direct'
                   ? 'bg-surface-container-lowest text-primary shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -230,15 +231,16 @@ const Messages = () => {
             <button
               type="button"
               onClick={() => setFilterTab('business')}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1 ${
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1 ${
                 filterTab === 'business'
-                  ? 'bg-surface-container-lowest text-amber-600 shadow-sm'
+                  ? 'bg-surface-container-lowest text-amber-700 shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span>🏪 Enquiries</span>
+              <span className="material-symbols-outlined text-[14px]">storefront</span>
+              <span>Enquiries</span>
               {businessCount > 0 && (
-                <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[10px]">
+                <span className="px-1.5 py-0.2 bg-amber-600 text-white rounded-md text-[10px] tabular-nums">
                   {businessCount}
                 </span>
               )}
@@ -251,9 +253,9 @@ const Messages = () => {
               <div className="p-6 text-center text-xs text-on-surface-variant">Loading conversations...</div>
             ) : filteredConversations.length === 0 ? (
               <div className="p-8 text-center text-xs text-on-surface-variant space-y-2">
-                <div className="text-3xl">📭</div>
+                <span className="material-symbols-outlined text-3xl text-on-surface-variant/60">inbox</span>
                 <div className="font-semibold text-on-surface">No conversations yet</div>
-                <p>Start a new chat or send an enquiry from any store page!</p>
+                <p>Start a new chat or send an enquiry from any store page.</p>
               </div>
             ) : (
               filteredConversations.map((conv) => {
@@ -282,8 +284,8 @@ const Messages = () => {
                         className="w-11 h-11 rounded-full object-cover border border-outline-variant/40"
                       />
                       {conv.partner?.isSeller && (
-                        <span className="absolute -bottom-1 -right-1 text-xs bg-emerald-600 text-white rounded-full px-1 shadow-sm" title="Verified Seller">
-                          🏪
+                        <span className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-md p-0.5 flex items-center justify-center shadow-sm" title="Verified Seller">
+                          <span className="material-symbols-outlined text-[11px]">storefront</span>
                         </span>
                       )}
                     </div>
@@ -300,8 +302,9 @@ const Messages = () => {
 
                       {/* Business Enquiry Tag Badge */}
                       {conv.isBusinessEnquiry && (
-                        <div className="mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30">
-                          <span>🏷️ Business Enquiry</span>
+                        <div className="mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-800 border border-amber-500/30">
+                          <span className="material-symbols-outlined text-[12px]">sell</span>
+                          <span>Business Enquiry</span>
                           {conv.shopName && <span className="truncate max-w-[120px]">· {conv.shopName}</span>}
                         </div>
                       )}
@@ -381,9 +384,10 @@ const Messages = () => {
                 {activeConversation?.isBusinessEnquiry && activeConversation?.shopSlug && (
                   <Link
                     to={`/shop/${activeConversation.shopSlug}`}
-                    className="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 border border-amber-500/30 flex items-center gap-1"
+                    className="px-3 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 border border-amber-500/30 flex items-center gap-1"
                   >
-                    <span>🏪 View Store</span>
+                    <span className="material-symbols-outlined text-[14px]">storefront</span>
+                    <span>View Store</span>
                   </Link>
                 )}
               </div>
@@ -392,7 +396,7 @@ const Messages = () => {
               {activeConversation?.isBusinessEnquiry && (
                 <div className="px-4 py-2 bg-amber-50 border-b border-amber-200/60 text-xs text-amber-900 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <span>🏷️</span>
+                    <span className="material-symbols-outlined text-[15px]">sell</span>
                     <span className="font-bold">Business Enquiry</span>
                     <span>regarding <strong>{activeConversation.shopName || 'Store'}</strong></span>
                   </div>
@@ -472,7 +476,7 @@ const Messages = () => {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-on-surface-variant">
-              <div className="text-5xl mb-3">💬</div>
+              <span className="material-symbols-outlined text-5xl mb-3 text-on-surface-variant/50">forum</span>
               <h2 className="text-base font-bold text-on-surface mb-1">Select a Conversation</h2>
               <p className="text-xs max-w-sm mb-4">
                 Choose a chat from the left or click "New" to start a direct message with another citizen or store.
@@ -480,7 +484,7 @@ const Messages = () => {
               <button
                 type="button"
                 onClick={() => setIsNewChatModalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-90"
+                className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90"
               >
                 Start a New Chat
               </button>
@@ -492,10 +496,11 @@ const Messages = () => {
       {/* NEW CHAT MODAL */}
       {isNewChatModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-4">
+          <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-5 max-w-md w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
               <h3 className="text-base font-bold text-on-surface flex items-center gap-2">
-                <span>✉️</span> New Message
+                <span className="material-symbols-outlined text-[18px] text-primary">mail</span>
+                <span>New Message</span>
               </h3>
               <button
                 type="button"
@@ -504,9 +509,9 @@ const Messages = () => {
                   setUserSearchQuery('');
                   setSearchResults([]);
                 }}
-                className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant"
+                className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center"
               >
-                ✕
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
 

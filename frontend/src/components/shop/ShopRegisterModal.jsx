@@ -435,24 +435,26 @@ const ShopRegisterModal = ({ initialCategory = 'shop', city = 'Indore', onClose,
               <button
                 type="button"
                 onClick={() => setShowKiranaInput((v) => !v)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                   showKiranaInput
-                    ? 'bg-amber-500/15 border-amber-500 text-amber-700'
+                    ? 'bg-amber-500/15 border-amber-500 text-amber-800'
                     : 'bg-surface-container border-outline-variant text-on-surface-variant hover:bg-surface-variant'
                 }`}
               >
-                🪪 {showKiranaInput ? 'Hide Kirana Vyapari Sangh No.' : '+ Kirana Shop No. (Vyapari Sangh)'}
+                <span className="material-symbols-outlined text-[14px]">badge</span>
+                <span>{showKiranaInput ? 'Hide Kirana Vyapari Sangh No.' : '+ Kirana Shop No. (Vyapari Sangh)'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowMsmeInput((v) => !v)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                   showMsmeInput
-                    ? 'bg-indigo-500/15 border-indigo-500 text-indigo-700'
+                    ? 'bg-indigo-500/15 border-indigo-500 text-indigo-800'
                     : 'bg-surface-container border-outline-variant text-on-surface-variant hover:bg-surface-variant'
                 }`}
               >
-                🏭 {showMsmeInput ? 'Hide MSME Number' : '+ Add MSME / Udyam Number'}
+                <span className="material-symbols-outlined text-[14px]">factory</span>
+                <span>{showMsmeInput ? 'Hide MSME Number' : '+ Add MSME / Udyam Number'}</span>
               </button>
             </div>
 
@@ -484,21 +486,23 @@ const ShopRegisterModal = ({ initialCategory = 'shop', city = 'Indore', onClose,
                 <button
                   type="button"
                   onClick={() => setMapMode('pin')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${
                     mapMode === 'pin' ? 'bg-primary text-on-primary' : 'bg-surface text-on-surface-variant'
                   }`}
                 >
-                  📍 Set Store Location
+                  <span className="material-symbols-outlined text-[14px]">location_on</span>
+                  <span>Set Store Location</span>
                 </button>
                 {city === 'Indore' && (
                   <button
                     type="button"
                     onClick={() => setMapMode('wards')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                    className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${
                       mapMode === 'wards' ? 'bg-emerald-600 text-white' : 'bg-surface text-on-surface-variant'
                     }`}
                   >
-                    🗺️ Select Covered Wards ({selectedWards.length})
+                    <span className="material-symbols-outlined text-[14px]">map</span>
+                    <span>Select Covered Wards (<span className="tabular-nums">{selectedWards.length}</span>)</span>
                   </button>
                 )}
               </div>
@@ -507,20 +511,22 @@ const ShopRegisterModal = ({ initialCategory = 'shop', city = 'Indore', onClose,
                 <button
                   type="button"
                   onClick={handleUseMyGPS}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface border border-outline-variant hover:bg-surface-variant"
+                  className="px-2.5 py-1 rounded-md text-xs font-semibold bg-surface border border-outline-variant hover:bg-surface-variant inline-flex items-center gap-1"
                 >
-                  🎯 My GPS
+                  <span className="material-symbols-outlined text-[14px]">my_location</span>
+                  <span>My GPS</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAllAreas((v) => !v)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border inline-flex items-center gap-1 ${
                     allAreas
                       ? 'bg-emerald-600 text-white border-emerald-600'
                       : 'bg-surface text-on-surface border-outline-variant'
                   }`}
                 >
-                  {allAreas ? '✓ All Areas Covered' : 'All Areas'}
+                  {allAreas && <span className="material-symbols-outlined text-[14px]">check</span>}
+                  <span>{allAreas ? 'All Areas Covered' : 'All Areas'}</span>
                 </button>
               </div>
             </div>

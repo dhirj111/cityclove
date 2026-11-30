@@ -133,7 +133,7 @@ const Feed = () => {
           <div className="p-4 text-error text-center bg-error-container/30 rounded-xl">Failed to load feed</div>
         ) : posts.length === 0 ? (
           <div className="text-center py-20">
-            <div className="text-6xl mb-4 opacity-50">🍃</div>
+            <span className="material-symbols-outlined text-5xl mb-3 text-on-surface-variant/50">eco</span>
             <h3 className="text-xl font-bold text-on-surface mb-2">It's quiet here</h3>
             <p className="text-on-surface-variant">Be the first to post something in {activeCity}.</p>
           </div>
