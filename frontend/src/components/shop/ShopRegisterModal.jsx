@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
 import apiClient from '../../api/axios';
 import { SHOP_CATEGORIES } from '../../utils/constants';
 import useAuthStore from '../../store/authStore';
