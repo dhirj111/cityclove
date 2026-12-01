@@ -178,11 +178,11 @@ const getRecentMapPosts = asyncWrapper(async (req, res) => {
     limit: 200,
   });
 
-  const gpsPosts = recentPosts.filter((p) => {
-    const hasCoords = p.location && typeof p.location.lat === 'number' && typeof p.location.lng === 'number';
-    const isLast24h = new Date(p.createdAt) >= cutoff;
-    return hasCoords && isLast24h;
-  });
+  const allGpsPosts = recentPosts.filter((p) => (
+    p.location && typeof p.location.lat === 'number' && typeof p.location.lng === 'number'
+  ));
+  const recent24hPosts = allGpsPosts.filter((p) => new Date(p.createdAt) >= cutoff);
+  const gpsPosts = recent24hPosts.length > 0 ? recent24hPosts : allGpsPosts.slice(0, 100);
 
   const enriched = await enrichPosts(gpsPosts, userId);
 

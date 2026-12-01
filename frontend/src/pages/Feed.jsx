@@ -77,26 +77,26 @@ const Feed = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Category Tabs & Dedicated Feed / Map Feed Toggle */}
-      <nav className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar px-margin-mobile py-4 sticky top-[72px] z-30 bg-surface/80 backdrop-blur-md -mx-4 sm:mx-0 sm:px-0">
+      <nav className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar px-margin-mobile py-3 sticky top-[64px] z-30 bg-surface/90 backdrop-blur-md -mx-4 sm:mx-0 sm:px-0">
         <div className="flex items-center gap-2">
           {viewMode === 'feed' && TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setFeedTab(tab.id)}
-              className={`px-5 py-2 rounded-full font-label-md text-label-md whitespace-nowrap transition-transform duration-150 active:scale-95 ${
+              className={`px-4 py-1.5 rounded-lg font-label-md text-label-md whitespace-nowrap transition-colors ${
                 activeFeedTab === tab.id
-                  ? 'bg-primary-container text-on-primary-container shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-variant/50 transition-colors'
+                  ? 'bg-primary text-on-primary font-semibold'
+                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container border border-outline-variant/30'
               }`}
             >
               {tab.label}
             </button>
           ))}
           {viewMode === 'map' && (
-            <span className="px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-label-md text-label-md font-bold flex items-center gap-1.5 whitespace-nowrap">
+            <div className="flex items-center gap-2 text-sm font-bold text-on-surface whitespace-nowrap">
               <span className="material-symbols-outlined text-[18px] text-primary">satellite_alt</span>
-              {activeCity} Live Map
-            </span>
+              <span>{activeCity} Live Map</span>
+            </div>
           )}
         </div>
 
@@ -104,13 +104,13 @@ const Feed = () => {
         <button
           type="button"
           onClick={() => setViewMode((m) => (m === 'feed' ? 'map' : 'feed'))}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full font-label-md text-label-md font-bold whitespace-nowrap transition-all duration-150 active:scale-95 shadow-sm border ${
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label-md text-xs font-semibold whitespace-nowrap transition-colors border ${
             viewMode === 'map'
               ? 'bg-primary text-on-primary border-primary'
-              : 'bg-surface-container-lowest text-primary border-outline-variant/50 hover:bg-primary/10'
+              : 'bg-surface-container-lowest text-primary border-outline-variant/60 hover:bg-primary/10'
           }`}
         >
-          <span className="material-symbols-outlined text-[18px]">
+          <span className="material-symbols-outlined text-[16px]">
             {viewMode === 'map' ? 'dynamic_feed' : 'map'}
           </span>
           <span>{viewMode === 'map' ? 'List Feed' : 'Map Feed'}</span>
@@ -118,7 +118,7 @@ const Feed = () => {
       </nav>
 
       {viewMode === 'map' ? (
-        <div className="mt-1 pb-6">
+        <div className="w-full md:w-[calc(100vw-48px)] md:max-w-7xl md:relative md:left-1/2 md:-translate-x-1/2 pb-2">
           <CityMapFeed />
         </div>
       ) : (
