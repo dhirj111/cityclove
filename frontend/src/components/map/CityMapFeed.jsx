@@ -116,6 +116,13 @@ const toEditablePolygons = (featureCollection) => {
   return out;
 };
 
+const CITY_CONFIG_FALLBACK = {
+  Indore: { lng: 75.8577, lat: 22.7196, zoom: 11.8 },
+  Bhopal: { lng: 77.4126, lat: 23.2599, zoom: 12.0 },
+  Ujjain: { lng: 75.7849, lat: 23.1765, zoom: 12.4 },
+  Dewas: { lng: 76.0534, lat: 22.9676, zoom: 12.4 },
+};
+
 const CityMapFeed = () => {
   const { activeCity } = useUIStore();
   const { isAuthenticated } = useAuthStore();
@@ -173,7 +180,7 @@ const CityMapFeed = () => {
     refetchInterval: 30000,
   });
 
-  const config = configRes?.data;
+  const config = configRes?.data || CITY_CONFIG_FALLBACK[activeCity] || CITY_CONFIG_FALLBACK.Indore;
   const layers = layersRes?.data;
   const mapPosts = postsRes?.data?.posts || [];
   const mapPostsGeoJson = postsRes?.data?.geojson || { type: 'FeatureCollection', features: [] };
@@ -241,20 +248,28 @@ const CityMapFeed = () => {
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
 
     const markReady = () => {
-      setMapReady(true);
-    };
-
-    map.on('load', markReady);
-    map.on('style.load', markReady);
-    map.on('styledata', () => {
-      if (map.isStyleLoaded()) {
+      if (map.style?._loaded || map.isStyleLoaded() || map.loaded()) {
         setMapReady(true);
       }
-    });
+    };
 
-    if (map.isStyleLoaded() || map.loaded()) {
+    map.on('load', () => setMapReady(true));
+    map.on('style.load', () => setMapReady(true));
+    map.on('styledata', markReady);
+    map.on('sourcedata', markReady);
+    map.once('render', markReady);
+
+    // Synchronous object styles set style._loaded immediately inside new maplibregl.Map()
+    if (map.style?._loaded || map.isStyleLoaded() || map.loaded()) {
       setMapReady(true);
     }
+
+    // Safety fallback: if style object is present after mount, unlock mapReady
+    const readyTimer = setTimeout(() => {
+      if (map.style?._loaded || map.getStyle()) {
+        setMapReady(true);
+      }
+    }, 600);
 
     map.on('error', (e) => {
       console.warn('MapLibre notice:', e?.error || e);
@@ -263,6 +278,7 @@ const CityMapFeed = () => {
     mapRef.current = map;
 
     return () => {
+      clearTimeout(readyTimer);
       if (drawRef.current) {
         try {
           drawRef.current.stop();
