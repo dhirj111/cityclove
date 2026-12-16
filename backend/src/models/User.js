@@ -7,7 +7,10 @@ const { Schema } = mongoose;
 
 const userSchema = new Schema(
   {
-    mobile: { type: String, required: true, unique: true },
+    mobile: { type: String, unique: true, sparse: true },
+    email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
+    googleId: { type: String, unique: true, sparse: true },
+    emailVerified: { type: Boolean, default: false },
     username: { type: String, unique: true, lowercase: true, trim: true, required: true, minlength: 3, maxlength: 30 },
     displayName: { type: String, trim: true, maxlength: 50 },
     bio: { type: String, maxlength: 140, default: '' },

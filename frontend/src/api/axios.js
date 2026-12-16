@@ -27,7 +27,14 @@ apiClient.interceptors.response.use(
   (response) => response.data, // Strip axios envelope, return our API response structure
   async (error) => {
     const originalRequest = error.config;
-    const authEndpoints = ['/auth/request-otp', '/auth/verify-otp', '/auth/refresh-token'];
+    const authEndpoints = [
+      '/auth/request-otp',
+      '/auth/verify-otp',
+      '/auth/request-email-otp',
+      '/auth/verify-email-otp',
+      '/auth/google',
+      '/auth/refresh-token',
+    ];
     const isAuthEndpoint = authEndpoints.some((endpoint) => originalRequest?.url?.includes(endpoint));
 
     // Do not refresh/redirect for auth operations. OTP failures are invalid credentials,

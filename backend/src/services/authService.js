@@ -3,13 +3,36 @@
 // ============================================================
 
 const bcrypt = require('bcryptjs');
+const { OAuth2Client } = require('google-auth-library');
 const { generateOTP } = require('../utils/generateOTP');
+const { sendOtpEmail } = require('../utils/emailService');
 const { generateTokenPair, verifyRefreshToken } = require('../utils/jwtHelper');
 const { OTP_EXPIRY_MINUTES, DEMO_USER, DEMO_USERS } = require('../config/constants');
 const userRepository = require('../repositories/userRepository');
 const { isUsingMock, getMockStore } = require('../config/db');
 
 const SALT_ROUNDS = 10;
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '823465359732-u0domkobefcjcjo5k78tu79n1r18e5u9.apps.googleusercontent.com';
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+
+const buildUniqueUsername = async (preferred, fallbackPrefix = 'citizen') => {
+  let base = (preferred || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 22);
+  if (base.length < 3) base = `${fallbackPrefix}_${Date.now().toString().slice(-6)}`;
+
+  if (isUsingMock()) {
+    const store = getMockStore();
+    if (!store.users.some((u) => u.username === base)) return base;
+    return `${base}_${Date.now().toString().slice(-4)}`;
+  }
+
+  const User = require('../models/User');
+  const exists = await User.findOne({ username: base }).lean();
+  if (!exists) return base;
+  return `${base}_${Date.now().toString().slice(-4)}`;
+};
 
 // ── Request OTP ────────────────────────────────────────────────
 
@@ -336,6 +359,256 @@ const updateProfile = async (userId, { username, displayName, avatar, isAnonymou
   return sanitizeUser(updated);
 };
 
+// ── Email OTP (Resend) ─────────────────────────────────────────
+
+const requestEmailOTP = async (email, purpose = 'auth') => {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Valid email address is required');
+  }
+
+  const otp = generateOTP();
+  const otpHash = await bcrypt.hash(otp, SALT_ROUNDS);
+  const otpExpiry = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+  let existingUser = null;
+  if (isUsingMock()) {
+    const store = getMockStore();
+    existingUser = store.users.find((u) => u.email === cleanEmail) || null;
+    if (existingUser) {
+      existingUser.otpHash = otpHash;
+      existingUser.otpExpiry = otpExpiry;
+    } else {
+      if (!store.emailOtpStore) store.emailOtpStore = new Map();
+      store.emailOtpStore.set(cleanEmail, { otpHash, otpExpiry });
+    }
+  } else {
+    const User = require('../models/User');
+    existingUser = await User.findOne({ email: cleanEmail }).lean();
+    if (existingUser) {
+      await User.updateOne({ _id: existingUser._id }, { otpHash, otpExpiry });
+    } else {
+      if (!global._emailOtpStore) global._emailOtpStore = new Map();
+      global._emailOtpStore.set(cleanEmail, { otpHash, otpExpiry });
+    }
+  }
+
+  await sendOtpEmail(cleanEmail, otp, purpose);
+  console.log(`📧 [CITYCLOVE EMAIL OTP] ${cleanEmail} sent via Resend`);
+
+  return { isNewUser: !existingUser };
+};
+
+const verifyEmailOTP = async (email, otp, city, profileMeta = {}) => {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !otp) throw new Error('Email and verification code are required');
+
+  if (isUsingMock()) {
+    const store = getMockStore();
+    const existingUser = store.users.find((u) => u.email === cleanEmail) || null;
+
+    if (existingUser) {
+      if (!existingUser.otpHash || !existingUser.otpExpiry) throw new Error('OTP not requested or expired');
+      if (new Date() > existingUser.otpExpiry) throw new Error('Verification code has expired');
+      const valid = await bcrypt.compare(otp, existingUser.otpHash);
+      if (!valid) throw new Error('Invalid verification code');
+
+      existingUser.otpHash = null;
+      existingUser.otpExpiry = null;
+      existingUser.emailVerified = true;
+      const { accessToken, refreshToken } = generateTokenPair(existingUser);
+      existingUser.refreshToken = refreshToken;
+      return { accessToken, refreshToken, user: sanitizeUser(existingUser), isNewUser: false };
+    }
+
+    const otpData = store.emailOtpStore?.get(cleanEmail);
+    if (!otpData) throw new Error('Please request a verification code first');
+    if (new Date() > otpData.otpExpiry) throw new Error('Verification code has expired');
+    const valid = await bcrypt.compare(otp, otpData.otpHash);
+    if (!valid) throw new Error('Invalid verification code');
+    store.emailOtpStore.delete(cleanEmail);
+
+    if (!city) throw new Error('City is required for new users');
+    const { v4: uuidv4 } = require('uuid');
+    const username = await buildUniqueUsername(profileMeta.username || cleanEmail.split('@')[0]);
+    const newUser = {
+      _id: uuidv4(),
+      email: cleanEmail,
+      emailVerified: true,
+      username,
+      displayName: (profileMeta.displayName || '').trim() || username,
+      bio: '',
+      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`,
+      city,
+      role: 'user',
+      isSeller: Boolean(profileMeta.isSeller),
+      isAnonymous: false,
+      joinedRooms: [],
+      bookmarks: [],
+      trustScore: 50,
+      badges: ['Early Adopter'],
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    store.users.push(newUser);
+    const { accessToken, refreshToken } = generateTokenPair(newUser);
+    newUser.refreshToken = refreshToken;
+    return { accessToken, refreshToken, user: sanitizeUser(newUser), isNewUser: true };
+  }
+
+  // Real MongoDB mode
+  const User = require('../models/User');
+  const existingUser = await User.findOne({ email: cleanEmail }).lean();
+
+  if (existingUser) {
+    if (!existingUser.otpHash || !existingUser.otpExpiry) throw new Error('OTP not requested or expired');
+    if (new Date() > new Date(existingUser.otpExpiry)) throw new Error('Verification code has expired');
+    const valid = await bcrypt.compare(otp, existingUser.otpHash);
+    if (!valid) throw new Error('Invalid verification code');
+
+    const { accessToken, refreshToken } = generateTokenPair(existingUser);
+    await User.updateOne(
+      { _id: existingUser._id },
+      { otpHash: null, otpExpiry: null, emailVerified: true, refreshToken }
+    );
+    return { accessToken, refreshToken, user: sanitizeUser(existingUser), isNewUser: false };
+  }
+
+  if (!global._emailOtpStore || !global._emailOtpStore.has(cleanEmail)) {
+    throw new Error('Please request a verification code first');
+  }
+  const otpData = global._emailOtpStore.get(cleanEmail);
+  if (new Date() > new Date(otpData.otpExpiry)) throw new Error('Verification code has expired');
+  const valid = await bcrypt.compare(otp, otpData.otpHash);
+  if (!valid) throw new Error('Invalid verification code');
+  global._emailOtpStore.delete(cleanEmail);
+
+  if (!city) throw new Error('City is required for new users');
+  const username = await buildUniqueUsername(profileMeta.username || cleanEmail.split('@')[0]);
+  const newUser = await User.create({
+    email: cleanEmail,
+    emailVerified: true,
+    username,
+    displayName: (profileMeta.displayName || '').trim() || username,
+    bio: '',
+    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`,
+    city,
+    role: 'user',
+    isSeller: Boolean(profileMeta.isSeller),
+    isAnonymous: false,
+    joinedRooms: [],
+    bookmarks: [],
+    trustScore: 50,
+    badges: ['Early Adopter'],
+    isActive: true,
+  });
+
+  const { accessToken, refreshToken } = generateTokenPair(newUser);
+  await User.updateOne({ _id: newUser._id }, { refreshToken });
+  return { accessToken, refreshToken, user: sanitizeUser(newUser), isNewUser: true };
+};
+
+// ── Google One Tap / OAuth ID Token Auth ───────────────────────
+
+const googleAuth = async (credential, city = 'Indore', profileMeta = {}) => {
+  if (!credential) throw new Error('Google credential token is required');
+
+  const ticket = await googleClient.verifyIdToken({
+    idToken: credential,
+    audience: GOOGLE_CLIENT_ID,
+  });
+  const payload = ticket.getPayload();
+  if (!payload || !payload.email) {
+    throw new Error('Invalid Google account payload');
+  }
+
+  const googleId = payload.sub;
+  const cleanEmail = payload.email.toLowerCase().trim();
+  const googleName = payload.name || cleanEmail.split('@')[0];
+  const googlePicture = payload.picture || `https://api.dicebear.com/7.x/avataaars/svg?seed=${cleanEmail}`;
+
+  if (isUsingMock()) {
+    const store = getMockStore();
+    let user = store.users.find((u) => u.googleId === googleId || u.email === cleanEmail) || null;
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      const { v4: uuidv4 } = require('uuid');
+      const username = await buildUniqueUsername(cleanEmail.split('@')[0]);
+      user = {
+        _id: uuidv4(),
+        googleId,
+        email: cleanEmail,
+        emailVerified: true,
+        username,
+        displayName: googleName,
+        bio: '',
+        avatar: googlePicture,
+        city,
+        role: 'user',
+        isSeller: Boolean(profileMeta.isSeller),
+        isAnonymous: false,
+        joinedRooms: [],
+        bookmarks: [],
+        trustScore: 50,
+        badges: ['Early Adopter'],
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      store.users.push(user);
+    } else {
+      user.googleId = googleId;
+      user.emailVerified = true;
+      if (!user.avatar) user.avatar = googlePicture;
+    }
+
+    const { accessToken, refreshToken } = generateTokenPair(user);
+    user.refreshToken = refreshToken;
+    return { accessToken, refreshToken, user: sanitizeUser(user), isNewUser };
+  }
+
+  // Real MongoDB mode
+  const User = require('../models/User');
+  let user = await User.findOne({ $or: [{ googleId }, { email: cleanEmail }] }).lean();
+  let isNewUser = false;
+
+  if (!user) {
+    isNewUser = true;
+    const username = await buildUniqueUsername(cleanEmail.split('@')[0]);
+    const created = await User.create({
+      googleId,
+      email: cleanEmail,
+      emailVerified: true,
+      username,
+      displayName: googleName,
+      bio: '',
+      avatar: googlePicture,
+      city,
+      role: 'user',
+      isSeller: Boolean(profileMeta.isSeller),
+      isAnonymous: false,
+      joinedRooms: [],
+      bookmarks: [],
+      trustScore: 50,
+      badges: ['Early Adopter'],
+      isActive: true,
+    });
+    user = created.toObject();
+  } else {
+    const updates = { googleId, emailVerified: true };
+    if (!user.avatar && googlePicture) updates.avatar = googlePicture;
+    await User.updateOne({ _id: user._id }, updates);
+    user = { ...user, ...updates };
+  }
+
+  const { accessToken, refreshToken } = generateTokenPair(user);
+  await User.updateOne({ _id: user._id }, { refreshToken });
+  return { accessToken, refreshToken, user: sanitizeUser(user), isNewUser };
+};
+
 // ── Sanitize user (remove sensitive fields) ───────────────────
 
 const sanitizeUser = (user) => {
@@ -345,4 +618,14 @@ const sanitizeUser = (user) => {
   return safe;
 };
 
-module.exports = { requestOTP, verifyOTP, refreshTokens, logout, updateProfile, sanitizeUser };
+module.exports = {
+  requestOTP,
+  verifyOTP,
+  requestEmailOTP,
+  verifyEmailOTP,
+  googleAuth,
+  refreshTokens,
+  logout,
+  updateProfile,
+  sanitizeUser,
+};

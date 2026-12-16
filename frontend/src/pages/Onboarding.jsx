@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
+import { GoogleLogin } from '@react-oauth/google';
 import useAuthStore from '../store/authStore';
 import useUIStore from '../store/uiStore';
 import apiClient from '../api/axios';
@@ -48,48 +49,68 @@ const PLATFORM_PILLARS = [
 const Onboarding = () => {
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
   const [selectedCity, setSelectedCity] = useState('Indore');
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [isSeller, setIsSeller] = useState(false);
-  const [step, setStep] = useState('phone'); // 'phone' | 'otp'
+  const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [otp, setOtp] = useState('');
-  const [receivedOtpHint, setReceivedOtpHint] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const { setCity } = useUIStore();
   const { setAuth } = useAuthStore();
   const navigate = useNavigate();
 
-  const sendOtpMutation = useMutation({
-    mutationFn: (phoneStr) => apiClient.post('/auth/request-otp', { mobile: phoneStr }),
-    onSuccess: (res) => {
-      const hint = res?.data?.dev_otp || '';
-      setReceivedOtpHint(hint);
+  const onAuthSuccess = (data) => {
+    setAuth(data.data.user, data.data.accessToken);
+    setCity(selectedCity);
+    navigate('/feed');
+  };
+
+  // Demo quick login (mobile OTP shortcut for seeded demo users)
+  const demoLoginMutation = useMutation({
+    mutationFn: (data) => apiClient.post('/auth/verify-otp', data),
+    onSuccess: onAuthSuccess,
+    onError: (err) => {
+      setErrorMsg(err.message || err.error || 'Demo login failed.');
+    },
+  });
+
+  // Google One Tap / OAuth ID-token login & signup
+  const googleAuthMutation = useMutation({
+    mutationFn: (data) => apiClient.post('/auth/google', data),
+    onSuccess: onAuthSuccess,
+    onError: (err) => {
+      setErrorMsg(err.message || err.error || 'Google authentication failed.');
+    },
+  });
+
+  // Email OTP (Resend)
+  const sendEmailOtpMutation = useMutation({
+    mutationFn: ({ emailStr, purpose }) =>
+      apiClient.post('/auth/request-email-otp', { email: emailStr, purpose }),
+    onSuccess: () => {
       setStep('otp');
       setErrorMsg('');
     },
     onError: (err) => {
-      setErrorMsg(err.message || err.error || 'Failed to send OTP. Please try again.');
+      setErrorMsg(err.message || err.error || 'Failed to send verification email.');
     },
   });
 
-  const verifyOtpMutation = useMutation({
-    mutationFn: (data) => apiClient.post('/auth/verify-otp', data),
-    onSuccess: (data) => {
-      setAuth(data.data.user, data.data.accessToken);
-      setCity(selectedCity);
-      navigate('/feed');
-    },
+  const verifyEmailOtpMutation = useMutation({
+    mutationFn: (data) => apiClient.post('/auth/verify-email-otp', data),
+    onSuccess: onAuthSuccess,
     onError: (err) => {
-      setErrorMsg(err.message || err.error || 'Authentication failed. Please try again.');
+      setErrorMsg(err.message || err.error || 'Invalid or expired verification code.');
     },
   });
 
-  const handlePhoneSubmit = (e) => {
+  const handleEmailSubmit = (e) => {
     e.preventDefault();
-    if (phone.length !== 10) {
-      setErrorMsg('Please enter a valid 10-digit mobile number.');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('Please enter a valid email address.');
       return;
     }
     if (authMode === 'signup' && !displayName.trim()) {
@@ -97,15 +118,15 @@ const Onboarding = () => {
       return;
     }
     setErrorMsg('');
-    sendOtpMutation.mutate(phone);
+    sendEmailOtpMutation.mutate({ emailStr: cleanEmail, purpose: authMode });
   };
 
   const handleOtpSubmit = (e) => {
     e.preventDefault();
     if (otp.length !== 6) return;
     setErrorMsg('');
-    verifyOtpMutation.mutate({
-      mobile: phone,
+    verifyEmailOtpMutation.mutate({
+      email: email.trim().toLowerCase(),
       otp,
       city: selectedCity,
       ...(authMode === 'signup'
@@ -120,15 +141,14 @@ const Onboarding = () => {
 
   const switchMode = (mode) => {
     setAuthMode(mode);
-    setStep('phone');
+    setStep('email');
     setOtp('');
-    setReceivedOtpHint('');
     setErrorMsg('');
   };
 
   useEffect(() => {
-    if (window.innerWidth > 768 && step === 'phone') {
-      document.getElementById('phone-input')?.focus();
+    if (window.innerWidth > 768 && step === 'email') {
+      document.getElementById('email-input')?.focus();
     }
   }, [step, authMode]);
 
@@ -238,7 +258,7 @@ const Onboarding = () => {
           </div>
         </section>
 
-        {/* Right Column: Prominent Red Hackathon Demo Panel + Active Login / Sign Up */}
+        {/* Right Column: Prominent Red Hackathon Demo Panel + Google & Email OTP Login/Sign Up */}
         <section className="lg:col-span-5 w-full lg:sticky lg:top-24 flex flex-col gap-4">
           {/* Attention-Seeking Red Demo Login Panel */}
           <div className="bg-red-600 text-white rounded-xl p-5 shadow-md border border-red-700 flex flex-col gap-3">
@@ -262,9 +282,9 @@ const Onboarding = () => {
                 type="button"
                 onClick={() => {
                   setErrorMsg('');
-                  verifyOtpMutation.mutate({ mobile: '9876543210', otp: '123456', city: selectedCity });
+                  demoLoginMutation.mutate({ mobile: '9876543210', otp: '123456', city: selectedCity });
                 }}
-                disabled={verifyOtpMutation.isPending}
+                disabled={demoLoginMutation.isPending}
                 className="py-2.5 px-3.5 rounded-lg bg-white text-red-700 hover:bg-red-50 text-xs font-bold flex items-center justify-between gap-2 transition-colors shadow-sm disabled:opacity-60"
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -281,9 +301,9 @@ const Onboarding = () => {
                 type="button"
                 onClick={() => {
                   setErrorMsg('');
-                  verifyOtpMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
+                  demoLoginMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
                 }}
-                disabled={verifyOtpMutation.isPending}
+                disabled={demoLoginMutation.isPending}
                 className="py-2.5 px-3.5 rounded-lg bg-red-800 text-white hover:bg-red-900 border border-red-400/50 text-xs font-bold flex items-center justify-between gap-2 transition-colors disabled:opacity-60"
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -333,6 +353,40 @@ const Onboarding = () => {
               </span>
             </div>
 
+            {/* Google One Tap & Direct Gmail Login/Signup */}
+            <div className="flex flex-col gap-2">
+              <div className="w-full flex justify-center">
+                <GoogleLogin
+                  onSuccess={(credentialResponse) => {
+                    if (!credentialResponse?.credential) {
+                      setErrorMsg('No Google credential received.');
+                      return;
+                    }
+                    setErrorMsg('');
+                    googleAuthMutation.mutate({
+                      credential: credentialResponse.credential,
+                      city: selectedCity,
+                      isSeller: authMode === 'signup' ? isSeller : false,
+                    });
+                  }}
+                  onError={() => setErrorMsg('Google sign-in failed or was cancelled.')}
+                  useOneTap
+                  theme="outline"
+                  size="large"
+                  shape="rectangular"
+                  text={authMode === 'signup' ? 'signup_with' : 'signin_with'}
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <div className="h-px bg-outline-variant/40 flex-1" />
+                <span className="text-[11px] font-medium text-on-surface-variant">
+                  or continue with email OTP
+                </span>
+                <div className="h-px bg-outline-variant/40 flex-1" />
+              </div>
+            </div>
+
             {/* Error Alert */}
             {errorMsg && (
               <div className="p-3 rounded-lg bg-error-container text-on-error-container border border-error/20 flex items-start gap-2 text-xs">
@@ -343,9 +397,9 @@ const Onboarding = () => {
               </div>
             )}
 
-            {/* Phone / Sign Up Form vs OTP Verification */}
-            {step === 'phone' ? (
-              <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-4">
+            {/* Email / Sign Up Form vs OTP Verification */}
+            {step === 'email' ? (
+              <form onSubmit={handleEmailSubmit} className="flex flex-col gap-4">
                 {authMode === 'signup' && (
                   <>
                     <div className="flex flex-col gap-1.5">
@@ -402,37 +456,37 @@ const Onboarding = () => {
                 )}
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-on-surface-variant" htmlFor="phone-input">
-                    Mobile Number *
+                  <label className="text-xs font-semibold text-on-surface-variant" htmlFor="email-input">
+                    Email Address *
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant pointer-events-none">
-                      +91
+                    <span className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      mail
                     </span>
                     <input
-                      id="phone-input"
-                      type="tel"
-                      autoComplete="tel"
+                      id="email-input"
+                      type="email"
+                      autoComplete="email"
                       required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      placeholder="10-digit mobile number"
-                      className="w-full h-11 pl-12 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface tabular-nums"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@gmail.com"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
                     />
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  disabled={phone.length !== 10 || sendOtpMutation.isPending}
+                  disabled={!email.trim() || sendEmailOtpMutation.isPending}
                   className="w-full h-11 rounded-lg bg-primary text-on-primary text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
                 >
                   <span>
-                    {sendOtpMutation.isPending
-                      ? 'Sending verification code...'
+                    {sendEmailOtpMutation.isPending
+                      ? 'Sending code to email...'
                       : authMode === 'signup'
-                      ? 'Sign Up & Send Code'
-                      : 'Login with OTP'}
+                      ? 'Sign Up & Send Email OTP'
+                      : 'Send Login OTP'}
                   </span>
                   <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
@@ -442,33 +496,19 @@ const Onboarding = () => {
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-on-surface-variant" htmlFor="otp-input">
-                      Verification Code
+                      Email Verification Code
                     </label>
                     <button
                       type="button"
-                      onClick={() => setStep('phone')}
+                      onClick={() => setStep('email')}
                       className="text-xs text-primary hover:underline font-medium"
                     >
-                      Change number
+                      Change email
                     </button>
                   </div>
                   <p className="text-xs text-on-surface-variant">
-                    Sent to +91 {phone}
+                    We sent a 6-digit code to <strong className="text-on-surface">{email}</strong>
                   </p>
-                  {receivedOtpHint && (
-                    <div className="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 flex items-center justify-between text-xs">
-                      <span className="text-on-surface-variant">
-                        Demo verification code: <strong className="text-on-surface tabular-nums">{receivedOtpHint}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setOtp(receivedOtpHint)}
-                        className="text-primary font-semibold hover:underline"
-                      >
-                        Fill code
-                      </button>
-                    </div>
-                  )}
                   <input
                     id="otp-input"
                     type="text"
@@ -482,17 +522,26 @@ const Onboarding = () => {
 
                 <button
                   type="submit"
-                  disabled={otp.length !== 6 || verifyOtpMutation.isPending}
+                  disabled={otp.length !== 6 || verifyEmailOtpMutation.isPending}
                   className="w-full h-11 rounded-lg bg-primary text-on-primary text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
                 >
                   <span>
-                    {verifyOtpMutation.isPending
+                    {verifyEmailOtpMutation.isPending
                       ? 'Verifying...'
                       : authMode === 'signup'
                       ? 'Complete Sign Up'
                       : 'Verify & Enter City'}
                   </span>
                   <span className="material-symbols-outlined text-[18px]">login</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={sendEmailOtpMutation.isPending}
+                  onClick={() => sendEmailOtpMutation.mutate({ emailStr: email.trim().toLowerCase(), purpose: authMode })}
+                  className="text-xs text-primary hover:underline font-medium self-center"
+                >
+                  {sendEmailOtpMutation.isPending ? 'Resending...' : 'Resend verification code'}
                 </button>
               </form>
             )}

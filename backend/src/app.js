@@ -17,13 +17,15 @@ app.set('trust proxy', 1);
 // ── Security ──────────────────────────────────────────────────
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'blob:'],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'blob:', 'https://accounts.google.com'],
       workerSrc: ["'self'", 'blob:'],
-      childSrc: ["'self'", 'blob:'],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      childSrc: ["'self'", 'blob:', 'https://accounts.google.com'],
+      frameSrc: ["'self'", 'https://accounts.google.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
       fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://tiles.openfreemap.org'],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:', 'http:'],
       connectSrc: ["'self'", 'ws:', 'wss:', 'https:', 'http:'],
