@@ -89,8 +89,15 @@ const requestEmailOTP = asyncWrapper(async (req, res) => {
   }
 
   try {
-    const { isNewUser } = await authService.requestEmailOTP(email, purpose);
-    return success(res, { isNewUser }, 'Verification code sent to your email');
+    const { isNewUser, needsSignup } = await authService.requestEmailOTP(email, purpose);
+    if (needsSignup) {
+      return success(
+        res,
+        { isNewUser: true, needsSignup: true },
+        'Account not found. Please complete sign up.'
+      );
+    }
+    return success(res, { isNewUser, needsSignup: false }, 'Verification code sent to your email');
   } catch (err) {
     return error(res, err.message || 'Failed to send verification email', 500, 'EMAIL_SEND_FAILED');
   }
@@ -117,19 +124,30 @@ const verifyEmailOTP = asyncWrapper(async (req, res) => {
 });
 
 const googleAuth = asyncWrapper(async (req, res) => {
-  const { credential, city, isSeller } = req.body;
+  const { credential, city, isSeller, mode, displayName, username } = req.body;
   if (!credential) {
     return badRequest(res, 'Google credential is required');
   }
 
   try {
-    const { accessToken, refreshToken, user, isNewUser } = await authService.googleAuth(
+    const result = await authService.googleAuth(
       credential,
       city || 'Indore',
-      { isSeller }
+      { isSeller, mode, displayName, username }
     );
-    setRefreshCookie(res, refreshToken);
-    return success(res, { accessToken, user, isNewUser }, 'Authenticated with Google');
+    if (result.needsSignup) {
+      return success(
+        res,
+        { needsSignup: true, isNewUser: true, googleProfile: result.googleProfile },
+        'No account found for this Google email. Complete sign up to continue.'
+      );
+    }
+    setRefreshCookie(res, result.refreshToken);
+    return success(
+      res,
+      { accessToken: result.accessToken, user: result.user, isNewUser: result.isNewUser, needsSignup: false },
+      'Authenticated with Google'
+    );
   } catch (err) {
     return error(res, err.message || 'Google authentication failed', 401, 'GOOGLE_AUTH_FAILED');
   }

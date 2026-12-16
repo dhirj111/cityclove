@@ -55,6 +55,8 @@ const Onboarding = () => {
   const [isSeller, setIsSeller] = useState(false);
   const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [otp, setOtp] = useState('');
+  const [pendingGoogle, setPendingGoogle] = useState(null); // { credential, email, avatar }
+  const [infoMsg, setInfoMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const { setCity } = useUIStore();
@@ -79,21 +81,53 @@ const Onboarding = () => {
   // Google One Tap / OAuth ID-token login & signup
   const googleAuthMutation = useMutation({
     mutationFn: (data) => apiClient.post('/auth/google', data),
-    onSuccess: onAuthSuccess,
+    onSuccess: (res, variables) => {
+      if (res?.data?.needsSignup) {
+        const gp = res.data.googleProfile || {};
+        setAuthMode('signup');
+        setStep('email');
+        setPendingGoogle({
+          credential: variables.credential,
+          email: gp.email || '',
+          avatar: gp.avatar || '',
+        });
+        if (gp.displayName) setDisplayName(gp.displayName);
+        if (gp.email) {
+          setEmail(gp.email);
+          setUsername(gp.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 22));
+        }
+        setErrorMsg('');
+        setInfoMsg('No account found for this Gmail. Confirm your details below to complete sign up.');
+        return;
+      }
+      setPendingGoogle(null);
+      onAuthSuccess(res);
+    },
     onError: (err) => {
+      setInfoMsg('');
       setErrorMsg(err.message || err.error || 'Google authentication failed.');
     },
   });
 
-  // Email OTP (Resend)
+  // Email OTP (Brevo / Resend)
   const sendEmailOtpMutation = useMutation({
     mutationFn: ({ emailStr, purpose }) =>
       apiClient.post('/auth/request-email-otp', { email: emailStr, purpose }),
-    onSuccess: () => {
+    onSuccess: (res) => {
+      if (res?.data?.needsSignup) {
+        setAuthMode('signup');
+        setStep('email');
+        setErrorMsg('');
+        setInfoMsg('No account found for this email. Fill in your details below to sign up.');
+        setTimeout(() => document.getElementById('signup-name')?.focus(), 50);
+        return;
+      }
+      setInfoMsg('');
       setStep('otp');
       setErrorMsg('');
     },
     onError: (err) => {
+      setInfoMsg('');
       setErrorMsg(err.message || err.error || 'Failed to send verification email.');
     },
   });
@@ -108,6 +142,23 @@ const Onboarding = () => {
 
   const handleEmailSubmit = (e) => {
     e.preventDefault();
+    if (pendingGoogle) {
+      if (!displayName.trim()) {
+        setErrorMsg('Please enter your name to create an account.');
+        return;
+      }
+      setErrorMsg('');
+      googleAuthMutation.mutate({
+        credential: pendingGoogle.credential,
+        city: selectedCity,
+        mode: 'signup',
+        displayName: displayName.trim(),
+        username: username.trim() || undefined,
+        isSeller,
+      });
+      return;
+    }
+
     const cleanEmail = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setErrorMsg('Please enter a valid email address.');
@@ -118,6 +169,7 @@ const Onboarding = () => {
       return;
     }
     setErrorMsg('');
+    setInfoMsg('');
     sendEmailOtpMutation.mutate({ emailStr: cleanEmail, purpose: authMode });
   };
 
@@ -143,6 +195,8 @@ const Onboarding = () => {
     setAuthMode(mode);
     setStep('email');
     setOtp('');
+    setPendingGoogle(null);
+    setInfoMsg('');
     setErrorMsg('');
   };
 
@@ -354,38 +408,91 @@ const Onboarding = () => {
             </div>
 
             {/* Google One Tap & Direct Gmail Login/Signup */}
-            <div className="flex flex-col gap-2">
-              <div className="w-full flex justify-center">
-                <GoogleLogin
-                  onSuccess={(credentialResponse) => {
-                    if (!credentialResponse?.credential) {
-                      setErrorMsg('No Google credential received.');
-                      return;
-                    }
-                    setErrorMsg('');
-                    googleAuthMutation.mutate({
-                      credential: credentialResponse.credential,
-                      city: selectedCity,
-                      isSeller: authMode === 'signup' ? isSeller : false,
-                    });
-                  }}
-                  onError={() => setErrorMsg('Google sign-in failed or was cancelled.')}
-                  useOneTap
-                  theme="outline"
-                  size="large"
-                  shape="rectangular"
-                  text={authMode === 'signup' ? 'signup_with' : 'signin_with'}
-                />
-              </div>
+            {!pendingGoogle && (
+              <div className="flex flex-col gap-2">
+                <div className="w-full flex justify-center">
+                  <GoogleLogin
+                    onSuccess={(credentialResponse) => {
+                      if (!credentialResponse?.credential) {
+                        setErrorMsg('No Google credential received.');
+                        return;
+                      }
+                      setErrorMsg('');
+                      setInfoMsg('');
+                      googleAuthMutation.mutate({
+                        credential: credentialResponse.credential,
+                        city: selectedCity,
+                        mode: authMode,
+                        ...(authMode === 'signup'
+                          ? {
+                              displayName: displayName.trim() || undefined,
+                              username: username.trim() || undefined,
+                              isSeller,
+                            }
+                          : {}),
+                      });
+                    }}
+                    onError={() => setErrorMsg('Google sign-in failed or was cancelled.')}
+                    useOneTap
+                    theme="outline"
+                    size="large"
+                    shape="rectangular"
+                    text={authMode === 'signup' ? 'signup_with' : 'signin_with'}
+                  />
+                </div>
 
-              <div className="flex items-center gap-2 pt-1">
-                <div className="h-px bg-outline-variant/40 flex-1" />
-                <span className="text-[11px] font-medium text-on-surface-variant">
-                  or continue with email OTP
-                </span>
-                <div className="h-px bg-outline-variant/40 flex-1" />
+                <div className="flex items-center gap-2 pt-1">
+                  <div className="h-px bg-outline-variant/40 flex-1" />
+                  <span className="text-[11px] font-medium text-on-surface-variant">
+                    or continue with email OTP
+                  </span>
+                  <div className="h-px bg-outline-variant/40 flex-1" />
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Verified Gmail Card when completing Google Sign Up */}
+            {pendingGoogle && (
+              <div className="p-3 rounded-lg bg-primary-container/40 border border-primary/30 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {pendingGoogle.avatar && (
+                    <img
+                      src={pendingGoogle.avatar}
+                      alt=""
+                      className="w-8 h-8 rounded-lg object-cover border border-outline-variant/40 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-on-surface truncate">
+                      {pendingGoogle.email}
+                    </div>
+                    <div className="text-[11px] text-primary font-medium">
+                      Verified via Google
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingGoogle(null);
+                    setInfoMsg('');
+                  }}
+                  className="text-xs text-on-surface-variant hover:text-on-surface font-medium shrink-0"
+                >
+                  Change
+                </button>
+              </div>
+            )}
+
+            {/* Info Banner (Redirect from Login -> Sign Up) */}
+            {infoMsg && (
+              <div className="p-3 rounded-lg bg-primary-container/50 text-on-primary-container border border-primary/25 flex items-start gap-2 text-xs">
+                <span className="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">
+                  info
+                </span>
+                <span>{infoMsg}</span>
+              </div>
+            )}
 
             {/* Error Alert */}
             {errorMsg && (
@@ -455,34 +562,44 @@ const Onboarding = () => {
                   </>
                 )}
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-on-surface-variant" htmlFor="email-input">
-                    Email Address *
-                  </label>
-                  <div className="relative">
-                    <span className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      mail
-                    </span>
-                    <input
-                      id="email-input"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@gmail.com"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
-                    />
+                {!pendingGoogle && (
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-semibold text-on-surface-variant" htmlFor="email-input">
+                      Email Address *
+                    </label>
+                    <div className="relative">
+                      <span className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                        mail
+                      </span>
+                      <input
+                        id="email-input"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@gmail.com"
+                        className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <button
                   type="submit"
-                  disabled={!email.trim() || sendEmailOtpMutation.isPending}
+                  disabled={
+                    pendingGoogle
+                      ? !displayName.trim() || googleAuthMutation.isPending
+                      : !email.trim() || sendEmailOtpMutation.isPending
+                  }
                   className="w-full h-11 rounded-lg bg-primary text-on-primary text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
                 >
                   <span>
-                    {sendEmailOtpMutation.isPending
+                    {pendingGoogle
+                      ? googleAuthMutation.isPending
+                        ? 'Creating account...'
+                        : 'Complete Sign Up with Google'
+                      : sendEmailOtpMutation.isPending
                       ? 'Sending code to email...'
                       : authMode === 'signup'
                       ? 'Sign Up & Send Email OTP'

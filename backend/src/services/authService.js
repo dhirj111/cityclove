@@ -367,14 +367,26 @@ const requestEmailOTP = async (email, purpose = 'auth') => {
     throw new Error('Valid email address is required');
   }
 
-  const otp = generateOTP();
-  const otpHash = await bcrypt.hash(otp, SALT_ROUNDS);
-  const otpExpiry = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
-
   let existingUser = null;
   if (isUsingMock()) {
     const store = getMockStore();
     existingUser = store.users.find((u) => u.email === cleanEmail) || null;
+  } else {
+    const User = require('../models/User');
+    existingUser = await User.findOne({ email: cleanEmail }).lean();
+  }
+
+  // If user is trying to log in with an unregistered email, redirect to Sign Up without sending OTP yet
+  if (purpose === 'login' && !existingUser) {
+    return { isNewUser: true, needsSignup: true };
+  }
+
+  const otp = generateOTP();
+  const otpHash = await bcrypt.hash(otp, SALT_ROUNDS);
+  const otpExpiry = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+  if (isUsingMock()) {
+    const store = getMockStore();
     if (existingUser) {
       existingUser.otpHash = otpHash;
       existingUser.otpExpiry = otpExpiry;
@@ -384,7 +396,6 @@ const requestEmailOTP = async (email, purpose = 'auth') => {
     }
   } else {
     const User = require('../models/User');
-    existingUser = await User.findOne({ email: cleanEmail }).lean();
     if (existingUser) {
       await User.updateOne({ _id: existingUser._id }, { otpHash, otpExpiry });
     } else {
@@ -394,9 +405,9 @@ const requestEmailOTP = async (email, purpose = 'auth') => {
   }
 
   await sendOtpEmail(cleanEmail, otp, purpose);
-  console.log(`📧 [CITYCLOVE EMAIL OTP] ${cleanEmail} sent via Resend`);
+  console.log(`📧 [CITYCLOVE EMAIL OTP] ${cleanEmail} sent`);
 
-  return { isNewUser: !existingUser };
+  return { isNewUser: !existingUser, needsSignup: false };
 };
 
 const verifyEmailOTP = async (email, otp, city, profileMeta = {}) => {
@@ -525,18 +536,31 @@ const googleAuth = async (credential, city = 'Indore', profileMeta = {}) => {
 
   const googleId = payload.sub;
   const cleanEmail = payload.email.toLowerCase().trim();
-  const googleName = payload.name || cleanEmail.split('@')[0];
+  const googleName = (profileMeta.displayName || '').trim() || payload.name || cleanEmail.split('@')[0];
   const googlePicture = payload.picture || `https://api.dicebear.com/7.x/avataaars/svg?seed=${cleanEmail}`;
+  const mode = profileMeta.mode || 'login';
 
   if (isUsingMock()) {
     const store = getMockStore();
     let user = store.users.find((u) => u.googleId === googleId || u.email === cleanEmail) || null;
     let isNewUser = false;
 
+    if (!user && mode === 'login') {
+      return {
+        needsSignup: true,
+        isNewUser: true,
+        googleProfile: {
+          email: cleanEmail,
+          displayName: payload.name || cleanEmail.split('@')[0],
+          avatar: googlePicture,
+        },
+      };
+    }
+
     if (!user) {
       isNewUser = true;
       const { v4: uuidv4 } = require('uuid');
-      const username = await buildUniqueUsername(cleanEmail.split('@')[0]);
+      const username = await buildUniqueUsername(profileMeta.username || cleanEmail.split('@')[0]);
       user = {
         _id: uuidv4(),
         googleId,
@@ -567,7 +591,7 @@ const googleAuth = async (credential, city = 'Indore', profileMeta = {}) => {
 
     const { accessToken, refreshToken } = generateTokenPair(user);
     user.refreshToken = refreshToken;
-    return { accessToken, refreshToken, user: sanitizeUser(user), isNewUser };
+    return { accessToken, refreshToken, user: sanitizeUser(user), isNewUser, needsSignup: false };
   }
 
   // Real MongoDB mode
@@ -575,9 +599,21 @@ const googleAuth = async (credential, city = 'Indore', profileMeta = {}) => {
   let user = await User.findOne({ $or: [{ googleId }, { email: cleanEmail }] }).lean();
   let isNewUser = false;
 
+  if (!user && mode === 'login') {
+    return {
+      needsSignup: true,
+      isNewUser: true,
+      googleProfile: {
+        email: cleanEmail,
+        displayName: payload.name || cleanEmail.split('@')[0],
+        avatar: googlePicture,
+      },
+    };
+  }
+
   if (!user) {
     isNewUser = true;
-    const username = await buildUniqueUsername(cleanEmail.split('@')[0]);
+    const username = await buildUniqueUsername(profileMeta.username || cleanEmail.split('@')[0]);
     const created = await User.create({
       googleId,
       email: cleanEmail,
@@ -606,7 +642,7 @@ const googleAuth = async (credential, city = 'Indore', profileMeta = {}) => {
 
   const { accessToken, refreshToken } = generateTokenPair(user);
   await User.updateOne({ _id: user._id }, { refreshToken });
-  return { accessToken, refreshToken, user: sanitizeUser(user), isNewUser };
+  return { accessToken, refreshToken, user: sanitizeUser(user), isNewUser, needsSignup: false };
 };
 
 // ── Sanitize user (remove sensitive fields) ───────────────────
