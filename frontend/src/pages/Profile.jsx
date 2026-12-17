@@ -28,6 +28,7 @@ const Profile = () => {
   const [activeTab, setActiveTab] = useState('posts'); // posts, media, liked, shops
   const [followModal, setFollowModal] = useState(null); // null | 'followers' | 'following'
   const [shopModalCategory, setShopModalCategory] = useState(null); // null | categoryId
+  const [showShopCreator, setShowShopCreator] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editForm, setEditForm] = useState({ displayName: '', bio: '', defaultArea: '' });
   const [editError, setEditError] = useState('');
@@ -282,7 +283,7 @@ const Profile = () => {
 
       {/* Seller Profile & Shop Registration Section */}
       {(profile.isSeller || userShops.length > 0) && (
-        <div className="mx-4 sm:mx-0 mb-6 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="mx-4 sm:mx-0 mb-6 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-on-surface flex items-center gap-2">
@@ -294,38 +295,23 @@ const Profile = () => {
                 <span className="font-semibold text-primary">{profile.defaultArea || profile.city}</span>
               </p>
             </div>
+
+            {isMe && profile.isSeller && userShops.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowShopCreator((v) => !v)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-outline-variant/60 bg-surface-container-low hover:bg-surface-container text-on-surface inline-flex items-center gap-1 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[15px]">
+                  {showShopCreator ? 'close' : 'add'}
+                </span>
+                <span>{showShopCreator ? 'Hide' : 'Open New Shop'}</span>
+              </button>
+            )}
           </div>
 
-          {/* 5 Category Register & Open Shop Buttons (Profile Owner Only) */}
-          {isMe && profile.isSeller && (
-            <div className="bg-surface-container-low rounded-xl p-3 border border-outline-variant/30">
-              <p className="text-xs font-bold text-on-surface-variant mb-2">
-                Register & Open a Shop (choose type):
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SHOP_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setShopModalCategory(cat.id)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest text-on-surface border border-outline-variant/60 hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">{cat.icon}</span>
-                    <span>+ {cat.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Listed Shops */}
-          {userShops.length === 0 ? (
-            <p className="text-xs text-on-surface-variant py-2">
-              {isMe
-                ? 'Select any category above to register your shop and get your custom cityclove.com/shop/... link.'
-                : 'No shops listed yet.'}
-            </p>
-          ) : (
+          {/* Listed / Owned Shops (Shown first!) */}
+          {userShops.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {userShops.map((shop) => {
                 const catMeta = SHOP_CATEGORY_MAP[shop.category] || { icon: 'storefront', label: 'Shop' };
@@ -375,7 +361,7 @@ const Profile = () => {
                           onClick={() => navigate(`/shop/${shop.slug}`)}
                           className="px-3 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90"
                         >
-                          Open Shop →
+                          Open Shop
                         </button>
                       </div>
                     </div>
@@ -383,6 +369,32 @@ const Profile = () => {
                 );
               })}
             </div>
+          )}
+
+          {/* 5 Category Register & Open Shop Buttons (Only expanded when user has 0 shops or clicks "Open New Shop") */}
+          {isMe && profile.isSeller && (showShopCreator || userShops.length === 0) && (
+            <div className="bg-surface-container-low rounded-xl p-3 border border-outline-variant/30">
+              <p className="text-xs font-bold text-on-surface-variant mb-2">
+                Register & Open a Shop (choose type):
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {SHOP_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setShopModalCategory(cat.id)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest text-on-surface border border-outline-variant/60 hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">{cat.icon}</span>
+                    <span>+ {cat.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {userShops.length === 0 && !isMe && (
+            <p className="text-xs text-on-surface-variant py-2">No shops listed yet.</p>
           )}
         </div>
       )}
