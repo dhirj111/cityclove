@@ -21,8 +21,8 @@ const TABS = [
 ];
 
 const Feed = () => {
-  const { activeCity, activeFeedTab, setFeedTab } = useUIStore();
-  const { user } = useAuthStore();
+  const { activeCity, activeFeedTab, setFeedTab, openComposeModal } = useUIStore();
+  const { user, isAuthenticated } = useAuthStore();
   const [viewMode, setViewMode] = useState('feed'); // 'feed' | 'map'
 
   const {
@@ -100,22 +100,47 @@ const Feed = () => {
           )}
         </div>
 
-        {/* Dedicated Feed <-> Map Feed Switcher */}
+        {/* Dedicated New Post + Feed <-> Map Feed Switcher */}
+        <div className="flex items-center gap-2 shrink-0">
+          {viewMode === 'feed' && isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => openComposeModal()}
+              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-95 transition-opacity"
+            >
+              <span className="material-symbols-outlined text-[16px]">edit_square</span>
+              <span>New Post</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setViewMode((m) => (m === 'feed' ? 'map' : 'feed'))}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label-md text-xs font-semibold whitespace-nowrap transition-colors border ${
+              viewMode === 'map'
+                ? 'bg-primary text-on-primary border-primary'
+                : 'bg-surface-container-lowest text-primary border-outline-variant/60 hover:bg-primary/10'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]">
+              {viewMode === 'map' ? 'dynamic_feed' : 'map'}
+            </span>
+            <span>{viewMode === 'map' ? 'List Feed' : 'Map Feed'}</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Floating New Post Button */}
+      {viewMode === 'feed' && isAuthenticated && (
         <button
           type="button"
-          onClick={() => setViewMode((m) => (m === 'feed' ? 'map' : 'feed'))}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label-md text-xs font-semibold whitespace-nowrap transition-colors border ${
-            viewMode === 'map'
-              ? 'bg-primary text-on-primary border-primary'
-              : 'bg-surface-container-lowest text-primary border-outline-variant/60 hover:bg-primary/10'
-          }`}
+          onClick={() => openComposeModal()}
+          className="sm:hidden fixed bottom-[88px] right-4 z-40 h-12 px-4 rounded-xl bg-primary text-on-primary shadow-lg flex items-center gap-1.5 text-xs font-semibold active:scale-95 transition-transform"
+          title="New Post"
         >
-          <span className="material-symbols-outlined text-[16px]">
-            {viewMode === 'map' ? 'dynamic_feed' : 'map'}
-          </span>
-          <span>{viewMode === 'map' ? 'List Feed' : 'Map Feed'}</span>
+          <span className="material-symbols-outlined text-[18px]">edit_square</span>
+          <span>New Post</span>
         </button>
-      </nav>
+      )}
 
       {viewMode === 'map' ? (
         <div className="w-full md:w-[calc(100vw-48px)] md:max-w-7xl md:relative md:left-1/2 md:-translate-x-1/2 pb-2">

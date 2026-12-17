@@ -140,9 +140,9 @@ const CityHall = () => {
           <p className="font-body-md text-body-md text-on-surface-variant mt-2 max-w-lg mx-auto">
             This is the live public square. Everyone in {activeCity} is here. Be respectful and keep it local.
           </p>
-          <div className="inline-flex items-center justify-center gap-2 mt-4 bg-primary-container text-on-primary-container px-4 py-2 rounded-full shadow-sm">
-            <span className="material-symbols-outlined text-[18px]">gavel</span>
-            <span className="font-label-md text-label-md font-bold">Community Guidelines Apply</span>
+          <div className="inline-flex items-center justify-center gap-2 mt-4 bg-primary-container text-on-primary-container px-3.5 py-1.5 rounded-lg border border-primary/20">
+            <span className="material-symbols-outlined text-[16px]">gavel</span>
+            <span className="font-label-md text-xs font-semibold">Community Guidelines Apply</span>
           </div>
         </div>
 
@@ -153,8 +153,12 @@ const CityHall = () => {
         ) : (
           <div className="flex flex-col gap-5">
             {messages.map((msg, idx) => {
-              const isMine = msg.sender?._id === user?._id;
-              
+              const sender = msg.author || msg.sender;
+              const isMine = sender?._id && user?._id && String(sender._id) === String(user._id);
+              const timeLabel = msg.createdAt
+                ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : '';
+
               if (msg.type === 'system') {
                 return (
                   <div key={idx} className="flex justify-center w-full my-2">
@@ -167,27 +171,35 @@ const CityHall = () => {
               }
 
               return (
-                <div key={idx} className={`flex gap-3 w-full max-w-[85%] ${isMine ? 'self-end flex-row-reverse' : 'self-start'}`}>
-                  {/* Avatar (Hidden for own messages to save space, but keeping structure) */}
+                <div key={msg._id || idx} className={`flex gap-3 w-full max-w-[85%] ${isMine ? 'self-end flex-row-reverse' : 'self-start'}`}>
                   {!isMine && (
                     <div className="w-8 h-8 rounded-full overflow-hidden border border-surface-variant shrink-0 mt-1 shadow-sm">
-                      <img alt="Avatar" className="w-full h-full object-cover" src={msg.sender?.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=anon'} />
+                      <img alt="Avatar" className="w-full h-full object-cover" src={sender?.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=anon'} />
                     </div>
                   )}
-                  
+
                   <div className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-                    {!isMine && (
-                      <span className="font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1 flex items-center gap-1">
-                        <span className="font-bold text-on-surface">{msg.sender?.displayName}</span>
-                        {msg.sender?.role === 'publisher' && (
-                          <span className="material-symbols-outlined text-[14px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-                        )}
-                      </span>
-                    )}
-                    
+                    <div className="font-label-sm text-[11px] text-on-surface-variant mb-1 px-1 flex items-center gap-1.5">
+                      {!isMine && (
+                        <>
+                          <span className="font-bold text-on-surface">
+                            {sender?.displayName || sender?.username || 'Citizen'}
+                          </span>
+                          {sender?.role === 'publisher' && (
+                            <span className="material-symbols-outlined text-[14px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
+                          )}
+                        </>
+                      )}
+                      {timeLabel && (
+                        <span className="text-[10px] text-on-surface-variant/80 tabular-nums">
+                          {!isMine ? `· ${timeLabel}` : timeLabel}
+                        </span>
+                      )}
+                    </div>
+
                     <div className={`px-4 py-3 shadow-sm ${
-                      isMine 
-                        ? 'bg-primary text-on-primary rounded-[20px] rounded-tr-sm' 
+                      isMine
+                        ? 'bg-primary text-on-primary rounded-[20px] rounded-tr-sm'
                         : 'bg-surface-container-lowest text-on-surface border border-outline-variant/30 rounded-[20px] rounded-tl-sm'
                     }`}>
                       <p className="font-body-md text-[15px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>
@@ -218,7 +230,7 @@ const CityHall = () => {
             </div>
           )}
 
-          <form onSubmit={handleSend} className="relative flex items-center bg-surface-container-lowest border border-outline-variant rounded-full p-1.5 pl-4 shadow-md focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-fixed-dim/50 transition-all">
+          <form onSubmit={handleSend} className="relative flex items-center bg-surface-container-lowest border border-outline-variant rounded-xl p-1.5 pl-4 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
             <input 
               type="text" 
               value={newMessage}
@@ -230,7 +242,7 @@ const CityHall = () => {
             <button 
               type="submit" 
               disabled={!newMessage.trim()}
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center disabled:opacity-50 disabled:bg-surface-variant disabled:text-on-surface-variant transition-colors ml-2 shrink-0 active:scale-95"
+              className="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center disabled:opacity-50 disabled:bg-surface-variant disabled:text-on-surface-variant transition-colors ml-2 shrink-0 active:scale-95"
             >
               <span className="material-symbols-outlined" style={{ fontSize: '20px', fontVariationSettings: "'FILL' 1" }}>send</span>
             </button>

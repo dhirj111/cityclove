@@ -32,11 +32,8 @@ const AppLayout = () => {
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen bg-bg-primary flex items-center justify-center">
-        <div className="relative w-16 h-16">
-          <div className="absolute inset-0 rounded-full border-t-2 border-accent-blue animate-spin"></div>
-          <div className="absolute inset-2 rounded-full border-b-2 border-accent-purple animate-spin-slow"></div>
-        </div>
+      <div className="min-h-screen bg-surface flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }

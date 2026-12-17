@@ -12,9 +12,15 @@ import { CITY_COLORS, SHOP_CATEGORIES, SHOP_CATEGORY_MAP } from '../utils/consta
 
 const Profile = () => {
   const { username } = useParams();
-  const { user: currentUser, isAuthenticated, updateUser } = useAuthStore();
+  const { user: currentUser, isAuthenticated, updateUser, logout } = useAuthStore();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    queryClient.clear();
+    navigate('/');
+  };
 
   const isMe = username === 'me' || currentUser?.username === username;
   const targetUsername = isMe ? currentUser?.username : username;
@@ -22,6 +28,9 @@ const Profile = () => {
   const [activeTab, setActiveTab] = useState('posts'); // posts, media, liked, shops
   const [followModal, setFollowModal] = useState(null); // null | 'followers' | 'following'
   const [shopModalCategory, setShopModalCategory] = useState(null); // null | categoryId
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ displayName: '', bio: '', defaultArea: '' });
+  const [editError, setEditError] = useState('');
 
   // Fetch Profile
   const { data: profile, isLoading: isProfileLoading, error: profileError } = useQuery({
@@ -78,6 +87,37 @@ const Profile = () => {
     },
   });
 
+  // Update Profile (Owner Only)
+  const editProfileMutation = useMutation({
+    mutationFn: (payload) => apiClient.put('/users', payload),
+    onSuccess: (res) => {
+      const updated = res.data?.user;
+      if (updated) {
+        updateUser({
+          displayName: updated.displayName,
+          bio: updated.bio,
+          defaultArea: updated.defaultArea,
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['profile', targetUsername] });
+      setIsEditModalOpen(false);
+      setEditError('');
+    },
+    onError: (err) => {
+      setEditError(err.message || err.error || 'Failed to update profile.');
+    },
+  });
+
+  const openEditModal = () => {
+    setEditForm({
+      displayName: profile?.displayName || '',
+      bio: profile?.bio || '',
+      defaultArea: profile?.defaultArea || '',
+    });
+    setEditError('');
+    setIsEditModalOpen(true);
+  };
+
   if (!targetUsername) return null; // Wait for redirect if needed
   if (isProfileLoading) return <div className="p-8 text-center text-accent-blue animate-pulse">Loading profile...</div>;
   if (profileError || !profile) return <div className="p-8 text-center text-danger">User not found</div>;
@@ -129,8 +169,20 @@ const Profile = () => {
                       </span>
                     )}
                   </button>
-                  <button className="px-4 py-1.5 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors">
+                  <button
+                    type="button"
+                    onClick={openEditModal}
+                    className="px-4 py-1.5 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors"
+                  >
                     Edit Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="px-3.5 py-1.5 rounded-lg border border-error/30 bg-error-container/40 text-error text-sm font-semibold hover:bg-error-container transition-colors inline-flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">logout</span>
+                    <span>Logout</span>
                   </button>
                 </>
               ) : (
@@ -141,7 +193,7 @@ const Profile = () => {
                       if (!isAuthenticated) return navigate('/');
                       navigate(`/messages?user=${profile._id}`);
                     }}
-                    className="px-4 py-1.5 rounded-full border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1.5 shadow-sm"
+                    className="px-4 py-1.5 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1.5"
                   >
                     <span className="material-symbols-outlined text-sm">mail</span>
                     <span>Message</span>
@@ -152,10 +204,10 @@ const Profile = () => {
                       followMutation.mutate(profile.isFollowing);
                     }}
                     disabled={followMutation.isPending}
-                    className={`px-6 py-1.5 rounded-full text-sm font-bold transition-all disabled:opacity-50 ${
+                    className={`px-5 py-1.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 ${
                       profile.isFollowing 
-                        ? 'bg-transparent border border-border-default text-white hover:border-danger hover:text-danger hover:bg-danger/10' 
-                        : 'bg-white text-black shadow-glow-sm hover:bg-gray-200'
+                        ? 'bg-surface-container-low border border-outline-variant text-on-surface hover:border-error hover:text-error hover:bg-error-container/30' 
+                        : 'bg-primary text-on-primary hover:opacity-95'
                     }`}
                   >
                     {followMutation.isPending ? '...' : profile.isFollowing ? 'Following' : 'Follow'}
@@ -363,8 +415,8 @@ const Profile = () => {
           </div>
         ) : postsData?.data?.length === 0 ? (
           <div className="text-center py-16">
-            <h3 className="text-lg font-bold text-white mb-2">No {activeTab} yet</h3>
-            <p className="text-text-secondary">When {isMe ? 'you' : `@${profile.username}`} {activeTab === 'posts' ? 'post' : activeTab === 'liked' ? 'like' : 'upload'} something, it will show up here.</p>
+            <h3 className="text-lg font-bold text-on-surface mb-2">No {activeTab} yet</h3>
+            <p className="text-sm text-on-surface-variant">When {isMe ? 'you' : `@${profile.username}`} {activeTab === 'posts' ? 'post' : activeTab === 'liked' ? 'like' : 'upload'} something, it will show up here.</p>
           </div>
         ) : (
           <div className="space-y-0">
@@ -393,6 +445,91 @@ const Profile = () => {
           onClose={() => setShopModalCategory(null)}
           onCreated={(createdShop) => navigate(`/shop/${createdShop.slug}`)}
         />
+      )}
+
+      {/* Edit Profile Modal */}
+      {isEditModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-5 max-w-md w-full shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+              <h3 className="text-base font-bold text-on-surface">Edit Profile</h3>
+              <button
+                type="button"
+                onClick={() => setIsEditModalOpen(false)}
+                className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            {editError && (
+              <div className="p-2.5 rounded-lg bg-error-container text-on-error-container text-xs">
+                {editError}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                editProfileMutation.mutate(editForm);
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">Display Name</label>
+                <input
+                  type="text"
+                  maxLength={50}
+                  value={editForm.displayName}
+                  onChange={(e) => setEditForm({ ...editForm, displayName: e.target.value })}
+                  placeholder="Your name"
+                  className="w-full h-10 px-3 rounded-lg bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:border-primary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">Default Area / Ward</label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={editForm.defaultArea}
+                  onChange={(e) => setEditForm({ ...editForm, defaultArea: e.target.value })}
+                  placeholder="e.g. Vijay Nagar, Ward 21"
+                  className="w-full h-10 px-3 rounded-lg bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:border-primary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-on-surface-variant mb-1">Bio</label>
+                <textarea
+                  maxLength={140}
+                  rows={3}
+                  value={editForm.bio}
+                  onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
+                  placeholder="Tell neighbors about yourself..."
+                  className="w-full p-3 rounded-lg bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:border-primary resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editProfileMutation.isPending}
+                  className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-50"
+                >
+                  {editProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

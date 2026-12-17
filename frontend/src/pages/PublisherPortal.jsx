@@ -33,33 +33,34 @@ const PublisherPortal = () => {
   };
 
   if (!user || (user.role !== 'publisher' && user.role !== 'admin')) {
-    return <div className="p-8 text-center text-danger">Access Denied. Publisher Role Required.</div>;
+    return <div className="p-8 text-center text-error font-semibold">Access Denied. Publisher Role Required.</div>;
   }
 
   return (
-    <div className="max-w-2xl mx-auto w-full pb-20">
-      <div className="mb-8 border-b border-border-default pb-6">
-        <h1 className="text-3xl font-black text-white mb-2 flex items-center gap-3">
-          📰 Publisher Portal
+    <div className="max-w-2xl mx-auto w-full pb-20 px-4 sm:px-0">
+      <div className="mb-6 border-b border-outline-variant/40 pb-4">
+        <h1 className="text-2xl font-bold text-on-surface mb-1 flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-[26px] text-primary">newspaper</span>
+          <span>Publisher Portal</span>
         </h1>
-        <p className="text-text-secondary">Push verified breaking news directly to city feeds.</p>
+        <p className="text-sm text-on-surface-variant">Push verified breaking news directly to city feeds.</p>
       </div>
 
       {successMsg && (
-        <div className="mb-6 p-4 rounded-xl bg-live/10 border border-live/30 text-live font-bold text-center animate-pulse">
-          ✓ {successMsg}
+        <div className="mb-6 p-3.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 font-semibold text-sm flex items-center justify-center gap-2">
+          <span className="material-symbols-outlined text-[18px]">check_circle</span>
+          <span>{successMsg}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6 bg-bg-surface border border-border-default rounded-2xl p-6 shadow-xl">
-        
+      <form onSubmit={handleSubmit} className="space-y-5 bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-5 sm:p-6 shadow-sm">
         {/* City Select */}
         <div>
-          <label className="block text-sm font-bold text-text-secondary mb-2">Target City</label>
+          <label className="block text-xs font-semibold text-on-surface-variant mb-1.5">Target City</label>
           <select 
             value={city} 
             onChange={(e) => setCity(e.target.value)}
-            className="w-full bg-bg-raised border border-border-subtle rounded-xl px-4 py-3 text-white outline-none focus:border-breaking transition-colors"
+            className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3.5 py-2.5 text-sm text-on-surface outline-none focus:border-primary"
           >
             {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -67,51 +68,50 @@ const PublisherPortal = () => {
 
         {/* Content */}
         <div>
-          <label className="block text-sm font-bold text-text-secondary mb-2">Headline / Alert Text</label>
+          <label className="block text-xs font-semibold text-on-surface-variant mb-1.5">Headline / Alert Text</label>
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="URGENT: Water supply affected in Zone 3..."
-            className="w-full bg-bg-raised border border-border-subtle rounded-xl px-4 py-3 text-white outline-none focus:border-breaking transition-colors min-h-[120px] resize-y"
+            className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3.5 py-2.5 text-sm text-on-surface outline-none focus:border-primary min-h-[120px] resize-y"
             required
           />
-          <p className="text-xs text-text-muted mt-2">Keep it concise. This will trigger a push notification to active users in the city.</p>
+          <p className="text-xs text-on-surface-variant mt-1.5">Keep it concise. This will trigger a push notification to active users in the city.</p>
         </div>
 
         {/* Link */}
         <div>
-          <label className="block text-sm font-bold text-text-secondary mb-2">Reference Link (Optional)</label>
+          <label className="block text-xs font-semibold text-on-surface-variant mb-1.5">Reference Link (Optional)</label>
           <input
             type="url"
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="https://news-source.com/article"
-            className="input"
+            className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3.5 py-2.5 text-sm text-on-surface outline-none focus:border-primary"
           />
         </div>
 
         <button 
           type="submit" 
           disabled={!content.trim() || publishMutation.isPending}
-          className="w-full py-4 rounded-xl text-white font-black text-lg bg-breaking hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,59,48,0.3)]"
+          className="w-full py-3 rounded-lg text-white font-semibold text-sm bg-red-600 hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          {publishMutation.isPending ? 'Publishing...' : '🚨 Publish Breaking News'}
+          <span className="material-symbols-outlined text-[18px]">campaign</span>
+          <span>{publishMutation.isPending ? 'Publishing...' : 'Publish Breaking News'}</span>
         </button>
-
       </form>
 
-      <div className="mt-8 p-6 bg-bg-raised rounded-2xl border border-border-subtle">
-        <h3 className="text-white font-bold mb-2 flex items-center gap-2">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent-blue"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-          Guidelines
+      <div className="mt-6 p-5 bg-surface-container-low rounded-xl border border-outline-variant/40">
+        <h3 className="text-on-surface font-semibold text-sm mb-2 flex items-center gap-2">
+          <span className="material-symbols-outlined text-[18px] text-primary">info</span>
+          <span>Guidelines</span>
         </h3>
-        <ul className="list-disc list-inside text-sm text-text-secondary space-y-2">
+        <ul className="list-disc list-inside text-xs text-on-surface-variant space-y-1.5">
           <li>Ensure facts are verified before publishing.</li>
           <li>Breaking news cannot be deleted once pushed to feeds.</li>
           <li>Misuse of this portal will result in immediate revocation of publisher access.</li>
         </ul>
       </div>
-
     </div>
   );
 };

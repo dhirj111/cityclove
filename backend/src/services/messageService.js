@@ -12,16 +12,52 @@ const Message = require('../models/Message');
 const User = require('../models/User');
 const Shop = require('../models/Shop');
 
-const enrichMessages = (messages) => {
+const enrichMessages = async (messages) => {
+  if (!messages || messages.length === 0) return [];
   const store = isUsingMock() ? getMockStore() : null;
-  return messages.map(m => {
-    let author = null;
-    if (store && m.author) author = store.users.find(u => u._id === m.author);
+  let userMap = new Map();
+
+  if (store) {
+    store.users.forEach((u) => userMap.set(String(u._id), u));
+  } else {
+    const authorIds = [
+      ...new Set(
+        messages
+          .filter((m) => !m.isAnonymous && m.author)
+          .map((m) => String(m.author._id || m.author))
+      ),
+    ];
+    if (authorIds.length > 0) {
+      const users = await User.find({ _id: { $in: authorIds } })
+        .select('username displayName avatar city role')
+        .lean();
+      users.forEach((u) => userMap.set(String(u._id), u));
+    }
+  }
+
+  return messages.map((m) => {
+    const authorId = m.author ? String(m.author._id || m.author) : null;
+    const author = authorId ? userMap.get(authorId) : null;
     return {
       ...m,
       author: m.isAnonymous
-        ? { _id: m.author, username: 'anonymous', displayName: ANONYMOUS_NAMES[m.city] || 'Anonymous', avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=anon${m.city}`, isAnonymous: true }
-        : author ? { _id: author._id, username: author.username, displayName: author.displayName || author.username, avatar: author.avatar, city: author.city } : null,
+        ? {
+            _id: authorId,
+            username: 'anonymous',
+            displayName: ANONYMOUS_NAMES[m.city] || 'Anonymous',
+            avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=anon${m.city}`,
+            isAnonymous: true,
+          }
+        : author
+        ? {
+            _id: author._id,
+            username: author.username,
+            displayName: author.displayName || author.username,
+            avatar: author.avatar,
+            city: author.city,
+            role: author.role,
+          }
+        : null,
     };
   });
 };
@@ -33,7 +69,7 @@ const getMessages = async (city, limit = 50) => {
 
 const saveMessage = async ({ city, author, content, isAnonymous }) => {
   const msg = await messageRepository.createMessage({ city, author, content, isAnonymous: !!isAnonymous });
-  const [enriched] = enrichMessages([msg]);
+  const [enriched] = await enrichMessages([msg]);
   return enriched;
 };
 

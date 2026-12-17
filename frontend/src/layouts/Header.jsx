@@ -53,7 +53,7 @@ const Header = () => {
           </div>
         </Link>
 
-        {/* Top Right Mobile Controls: Alerts + User Avatar */}
+        {/* Top Right Mobile Controls: Alerts */}
         <div className="flex items-center gap-1.5">
           <Link
             to={ROUTES.NOTIFICATIONS}
@@ -75,13 +75,6 @@ const Header = () => {
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
-          </Link>
-          <Link to={`/profile/${user?.username}`} className="w-8 h-8 rounded-lg overflow-hidden border border-outline-variant/40">
-            <img
-              alt="User Profile"
-              className="w-full h-full object-cover"
-              src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=guest'}
-            />
           </Link>
         </div>
       </div>

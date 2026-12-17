@@ -50,44 +50,47 @@ const PostDetail = () => {
     }
   };
 
-  if (isPostLoading) return <div className="p-8 text-center text-accent-blue animate-pulse">Loading post...</div>;
-  if (postError || !post) return <div className="p-8 text-center text-danger">Post not found</div>;
+  if (isPostLoading) return <div className="p-8 text-center text-primary animate-pulse">Loading post...</div>;
+  if (postError || !post) return <div className="p-8 text-center text-error">Post not found</div>;
 
   return (
     <div className="w-full pb-20">
-      
-      {/* Back button (Desktop) */}
-      <div className="hidden md:flex items-center gap-4 mb-4 cursor-pointer text-text-muted hover:text-white" onClick={() => navigate(-1)}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        <span className="font-bold">Post</span>
-      </div>
+      {/* Back button */}
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-2 mb-4 text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors px-4 sm:px-0"
+      >
+        <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+        <span>Post</span>
+      </button>
 
-      <div className="bg-bg-surface border-y md:border border-border-default md:rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div className="bg-surface-container-lowest border-y sm:border border-outline-variant/40 sm:rounded-xl p-4 sm:p-6 shadow-sm">
         <PostCard post={post} isDetail={true} />
       </div>
 
       <div className="mt-4 md:mt-6">
         {/* Comment Input */}
         {isAuthenticated ? (
-          <div className="bg-bg-surface border-y md:border border-border-default md:rounded-2xl p-4 mb-6 shadow-sm flex gap-3">
+          <div className="bg-surface-container-lowest border-y sm:border border-outline-variant/40 sm:rounded-xl p-4 mb-6 shadow-sm flex gap-3">
             <img 
               src={isAnonymous ? 'https://api.dicebear.com/7.x/bottts/svg?seed=anon' : useAuthStore.getState().user?.avatar} 
               alt="Avatar" 
-              className={`w-10 h-10 rounded-full object-cover shrink-0 ${isAnonymous ? 'border border-border-default border-dashed opacity-80' : 'bg-bg-raised'}`} 
+              className={`w-10 h-10 rounded-lg object-cover shrink-0 ${isAnonymous ? 'border border-outline-variant border-dashed opacity-80' : 'bg-surface-container'}`} 
             />
             <form onSubmit={handleCommentSubmit} className="flex-1 flex flex-col gap-3">
               <textarea
                 value={commentContent}
                 onChange={(e) => setCommentContent(e.target.value)}
                 placeholder="Post your reply..."
-                className="w-full bg-transparent text-white text-lg resize-none outline-none placeholder-text-muted min-h-[60px]"
+                className="w-full bg-transparent text-on-surface text-base resize-none outline-none placeholder-on-surface-variant min-h-[60px]"
               />
-              <div className="flex justify-between items-center border-t border-border-subtle pt-3">
+              <div className="flex justify-between items-center border-t border-outline-variant/30 pt-3">
                 <button 
                   type="button"
                   onClick={() => setIsAnonymous(!isAnonymous)}
-                  className={`px-3 py-1.5 rounded-full border text-xs font-bold transition-colors ${
-                    isAnonymous ? 'bg-white text-black border-white' : 'border-border-default text-text-muted hover:text-white'
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                    isAnonymous ? 'bg-primary text-on-primary border-primary' : 'border-outline-variant text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
                   Anon
@@ -95,7 +98,7 @@ const PostDetail = () => {
                 <button 
                   type="submit" 
                   disabled={!commentContent.trim() || isSubmitting}
-                  className="btn-primary py-1.5 px-6 rounded-full disabled:opacity-50 text-sm font-bold"
+                  className="px-5 py-1.5 rounded-lg bg-primary text-on-primary disabled:opacity-50 text-sm font-semibold hover:opacity-95"
                 >
                   Reply
                 </button>
@@ -103,18 +106,18 @@ const PostDetail = () => {
             </form>
           </div>
         ) : (
-          <div className="text-center p-6 bg-bg-surface border-y md:border border-border-default md:rounded-2xl mb-6 shadow-sm">
-            <p className="text-text-secondary mb-3">Log in to reply to this post</p>
-            <button onClick={() => navigate('/')} className="btn-primary">Log in or sign up</button>
+          <div className="text-center p-6 bg-surface-container-lowest border-y sm:border border-outline-variant/40 sm:rounded-xl mb-6 shadow-sm">
+            <p className="text-on-surface-variant mb-3">Log in to reply to this post</p>
+            <button onClick={() => navigate('/')} className="px-5 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold">Log in or sign up</button>
           </div>
         )}
 
         {/* Comments List */}
-        <div className="bg-bg-surface border-y md:border border-border-default md:rounded-2xl sm:px-4 py-2 shadow-sm">
+        <div className="bg-surface-container-lowest border-y sm:border border-outline-variant/40 sm:rounded-xl sm:px-4 py-2 shadow-sm">
           {isCommentsLoading ? (
-            <div className="p-8 text-center text-accent-blue animate-pulse">Loading replies...</div>
+            <div className="p-8 text-center text-primary animate-pulse">Loading replies...</div>
           ) : commentsData?.data?.length === 0 ? (
-            <div className="text-center py-12 text-text-muted">No replies yet.</div>
+            <div className="text-center py-12 text-on-surface-variant">No replies yet.</div>
           ) : (
             <CommentTree comments={commentsData?.data || []} postId={post._id} />
           )}

@@ -312,66 +312,8 @@ const Onboarding = () => {
           </div>
         </section>
 
-        {/* Right Column: Prominent Red Hackathon Demo Panel + Google & Email OTP Login/Sign Up */}
+        {/* Right Column: Google & Email OTP Login/Sign Up */}
         <section className="lg:col-span-5 w-full lg:sticky lg:top-24 flex flex-col gap-4">
-          {/* Attention-Seeking Red Demo Login Panel */}
-          <div className="bg-red-600 text-white rounded-xl p-5 shadow-md border border-red-700 flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-bold">
-                  <span className="material-symbols-outlined text-[18px]">verified_user</span>
-                  <span>Demo for Hackathon Judges</span>
-                </div>
-                <p className="text-xs text-red-100 mt-0.5">
-                  Instant 1-click access into {selectedCity} — no OTP required.
-                </p>
-              </div>
-              <span className="px-2 py-0.5 rounded-md bg-red-800 text-[10px] font-bold uppercase tracking-wider border border-red-400/40 shrink-0">
-                1-Click
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setErrorMsg('');
-                  demoLoginMutation.mutate({ mobile: '9876543210', otp: '123456', city: selectedCity });
-                }}
-                disabled={demoLoginMutation.isPending}
-                className="py-2.5 px-3.5 rounded-lg bg-white text-red-700 hover:bg-red-50 text-xs font-bold flex items-center justify-between gap-2 transition-colors shadow-sm disabled:opacity-60"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="material-symbols-outlined text-[17px] shrink-0">admin_panel_settings</span>
-                  <div className="text-left min-w-0">
-                    <div className="truncate">Demo 1</div>
-                    <div className="text-[10px] font-medium text-red-600 truncate">@pulse_indore · Admin</div>
-                  </div>
-                </div>
-                <span className="material-symbols-outlined text-[16px] shrink-0">arrow_forward</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setErrorMsg('');
-                  demoLoginMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
-                }}
-                disabled={demoLoginMutation.isPending}
-                className="py-2.5 px-3.5 rounded-lg bg-red-800 text-white hover:bg-red-900 border border-red-400/50 text-xs font-bold flex items-center justify-between gap-2 transition-colors disabled:opacity-60"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="material-symbols-outlined text-[17px] shrink-0">person</span>
-                  <div className="text-left min-w-0">
-                    <div className="truncate">Demo 2</div>
-                    <div className="text-[10px] font-medium text-red-200 truncate">@dhanush · Citizen</div>
-                  </div>
-                </div>
-                <span className="material-symbols-outlined text-[16px] shrink-0">arrow_forward</span>
-              </button>
-            </div>
-          </div>
-
           <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-6 shadow-sm flex flex-col gap-5">
             {/* Active Login / Sign Up Switcher */}
             <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-container-low border border-outline-variant/30">
@@ -662,6 +604,22 @@ const Onboarding = () => {
                 </button>
               </form>
             )}
+
+            {/* Small Single Demo Login Button (Dhanush) */}
+            <div className="pt-2 border-t border-outline-variant/30 flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg('');
+                  demoLoginMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
+                }}
+                disabled={demoLoginMutation.isPending}
+                className="w-full py-2 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[16px]">person</span>
+                <span>{demoLoginMutation.isPending ? 'Logging in...' : 'Login as Demo User'}</span>
+              </button>
+            </div>
           </div>
         </section>
       </main>
