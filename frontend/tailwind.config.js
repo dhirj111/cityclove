@@ -210,12 +210,17 @@ export default {
       },
       animation: {
         'pulse-soft': 'pulse-soft 2s infinite',
+        'fadeIn': 'fadeIn 240ms cubic-bezier(0.2, 0, 0, 1) forwards',
       },
       keyframes: {
         'pulse-soft': {
           '0%': { boxShadow: '0 0 0 0 rgba(16, 185, 129, 0.4)' },
           '70%': { boxShadow: '0 0 0 6px rgba(16, 185, 129, 0)' },
           '100%': { boxShadow: '0 0 0 0 rgba(16, 185, 129, 0)' },
+        },
+        'fadeIn': {
+          '0%': { opacity: '0', transform: 'translateY(6px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
     },

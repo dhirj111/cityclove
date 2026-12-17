@@ -7,11 +7,14 @@ import useAuthStore from '../store/authStore';
 import useUIStore from '../store/uiStore';
 import { CITIES, ROUTES } from '../utils/constants';
 
+const PUBLIC_LANDING_PATHS = ['/', '/idea', '/plans', '/trust', '/investors'];
+
 const AppLayout = () => {
   const { user, isAuthenticated, isInitializing, initAuth } = useAuthStore();
-  const { isComposeModalOpen, activeCity, setActiveCity, openComposeModal } = useUIStore();
+  const { isComposeModalOpen, activeCity, setCity, openComposeModal } = useUIStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const isPublicLanding = PUBLIC_LANDING_PATHS.includes(location.pathname);
 
   useEffect(() => {
     if (isInitializing) {
@@ -20,13 +23,13 @@ const AppLayout = () => {
   }, [isInitializing, initAuth]);
 
   useEffect(() => {
-    if (!isInitializing && !isAuthenticated && location.pathname !== '/') {
+    if (!isInitializing && !isAuthenticated && !isPublicLanding) {
       navigate('/');
     }
-    if (!isInitializing && isAuthenticated && !activeCity && location.pathname !== '/') {
+    if (!isInitializing && isAuthenticated && !activeCity && !isPublicLanding) {
       navigate('/');
     }
-  }, [isInitializing, isAuthenticated, activeCity, navigate, location.pathname]);
+  }, [isInitializing, isAuthenticated, activeCity, navigate, isPublicLanding]);
 
   if (isInitializing) {
     return (
@@ -36,7 +39,7 @@ const AppLayout = () => {
     );
   }
 
-  if (location.pathname === '/') {
+  if (isPublicLanding) {
     return <Outlet />;
   }
 
@@ -69,7 +72,7 @@ const AppLayout = () => {
                     <button
                       key={city}
                       type="button"
-                      onClick={() => setActiveCity(city)}
+                      onClick={() => setCity(city)}
                       className={`min-h-[36px] px-gutter-12 rounded-full font-label text-label-md transition duration-tap-feedback ease-tap-feedback active:scale-95 ${
                         selected
                           ? 'bg-light-primary text-light-on-primary'

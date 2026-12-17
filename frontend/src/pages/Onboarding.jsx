@@ -1,54 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { GoogleLogin } from '@react-oauth/google';
 import useAuthStore from '../store/authStore';
 import useUIStore from '../store/uiStore';
 import apiClient from '../api/axios';
+import { CITIES_DATA } from '../data/strategicReportData';
+import LiveCityMockup from '../components/landing/LiveCityMockup';
+import {
+  IdeaView,
+  PlansView,
+  TrustView,
+  InvestorsView,
+} from '../components/landing/StrategicViews';
 
-const CITIES_DATA = [
-  { id: 'Indore', name: 'Indore' },
-  { id: 'Bhopal', name: 'Bhopal' },
-  { id: 'Ujjain', name: 'Ujjain' },
-  { id: 'Dewas', name: 'Dewas' },
-];
-
-const PLATFORM_PILLARS = [
-  {
-    icon: 'forum',
-    title: 'Live City Community',
-    desc: 'Local posts, news updates, discussions, comments, polls, and real-time community interactions.',
-  },
-  {
-    icon: 'map',
-    title: 'Smart Civic Map',
-    desc: 'GPS-based civic issue reporting, ward-wise incident mapping, public alerts, and location-based updates.',
-  },
-  {
-    icon: 'storefront',
-    title: 'Local Business Digitization',
-    desc: 'Digital storefronts, product catalogues, shop discovery, customer reviews, and business inquiries.',
-  },
-  {
-    icon: 'agriculture',
-    title: 'Farmer & Producer Connect',
-    desc: 'Connect local farmers, dairy suppliers, and MSME producers directly with nearby consumers.',
-  },
-  {
-    icon: 'chat',
-    title: 'Unified Communication',
-    desc: 'Personal messaging, business inquiries, and community discussion rooms.',
-  },
-  {
-    icon: 'campaign',
-    title: 'City Hall & Public Alerts',
-    desc: 'Dedicated space for municipal updates, civic discussions, and awareness of local issues.',
-  },
+const NAV_PAGES = [
+  { path: '/', label: 'Access & Pulse', icon: 'sensors' },
+  { path: '/idea', label: 'Current Idea', icon: 'lightbulb' },
+  { path: '/plans', label: 'Next Plans', icon: 'route' },
+  { path: '/trust', label: 'Trust & Identity', icon: 'verified_user' },
+  { path: '/investors', label: 'Investors', icon: 'trending_up' },
 ];
 
 const Onboarding = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const currentPath = location.pathname;
+
+  const { setCity, activeCity } = useUIStore();
+  const { setAuth, isAuthenticated } = useAuthStore();
+
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
-  const [selectedCity, setSelectedCity] = useState('Indore');
+  const [selectedCity, setSelectedCity] = useState(activeCity || 'Indore');
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
@@ -59,9 +42,7 @@ const Onboarding = () => {
   const [infoMsg, setInfoMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  const { setCity } = useUIStore();
-  const { setAuth } = useAuthStore();
-  const navigate = useNavigate();
+  const cityMeta = CITIES_DATA.find((c) => c.id === selectedCity) || CITIES_DATA[0];
 
   const onAuthSuccess = (data) => {
     setAuth(data.data.user, data.data.accessToken);
@@ -69,7 +50,7 @@ const Onboarding = () => {
     navigate('/feed');
   };
 
-  // Demo quick login (mobile OTP shortcut for seeded demo users)
+  // Demo quick login (Dhanush account shortcut)
   const demoLoginMutation = useMutation({
     mutationFn: (data) => apiClient.post('/auth/verify-otp', data),
     onSuccess: onAuthSuccess,
@@ -200,45 +181,99 @@ const Onboarding = () => {
     setErrorMsg('');
   };
 
+  const scrollToAuth = (mode = 'login') => {
+    switchMode(mode);
+    if (currentPath !== '/') {
+      navigate('/');
+      setTimeout(() => {
+        document.getElementById('cityclove-auth-console')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    } else {
+      document.getElementById('cityclove-auth-console')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const handleCityChange = (nextCity) => {
+    setSelectedCity(nextCity);
+    setCity(nextCity);
+  };
+
   useEffect(() => {
-    if (window.innerWidth > 768 && step === 'email') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentPath]);
+
+  useEffect(() => {
+    if (currentPath === '/' && window.innerWidth > 1024 && step === 'email') {
       document.getElementById('email-input')?.focus();
     }
-  }, [step, authMode]);
+  }, [step, authMode, currentPath]);
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-body-md antialiased selection:bg-primary-fixed-dim selection:text-on-primary-fixed">
-      {/* Sticky Top Navbar */}
-      <header className="sticky top-0 z-50 w-full border-b border-outline-variant/30 bg-surface-container-lowest/95 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="bg-light-background text-light-on-surface min-h-screen flex flex-col font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+      {/* Sticky Frosted Header + Sub-page Navigation + Global City Selector */}
+      <header className="sticky top-0 z-50 w-full border-b border-light-outline-variant/60 bg-light-surface-container-lowest/90 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-3">
+          {/* Brand Mark */}
+          <Link to="/" className="flex items-center gap-2.5 min-w-0 shrink-0">
             <img
               src="/logo.png"
               alt="CityClove Logo"
-              className="w-9 h-9 rounded-lg object-cover border border-outline-variant/30 shrink-0"
+              className="w-9 h-9 rounded-sm object-cover border border-dark-outline-variant/60 shrink-0"
             />
-            <span className="font-headline-md text-lg font-bold tracking-tight text-on-surface">
-              CityClove
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="font-headline text-headline-md tracking-tight text-light-on-surface">
+                CityClove
+              </span>
+              <span className="font-script text-script-sm text-light-primary shrink-0">
+                {selectedCity.toLowerCase()}
+              </span>
+            </div>
+            <span className="hidden xl:inline-block font-mono text-[11px] text-light-on-surface-variant border-l border-light-outline-variant/60 pl-2.5 ml-1">
+              cityclove.com
             </span>
-            <span className="hidden md:inline-block text-xs text-on-surface-variant border-l border-outline-variant/50 pl-3 ml-1 truncate">
-              Hyperlocal City Connection Platform
-            </span>
-          </div>
+          </Link>
 
-          {/* Clean Single-Border Top Location Selector */}
+          {/* Desktop Sub-page Navigation */}
+          <nav
+            aria-label="CityClove sections"
+            className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-light-surface-container-low border border-light-outline-variant/40"
+          >
+            {NAV_PAGES.map((item) => {
+              const active = currentPath === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-light-primary text-light-on-primary shadow-xs'
+                      : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-high/60'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]">{item.icon}</span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Controls: City Selector + Enter / Sign In Action */}
           <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden sm:inline text-xs font-medium text-on-surface-variant">
-              City
-            </span>
-            <div className="relative flex items-center bg-surface-container-low border border-outline-variant/60 rounded-lg hover:border-primary/60 transition-colors">
-              <span className="material-symbols-outlined text-[16px] text-primary pl-2.5 pointer-events-none">
+            <div className="relative flex items-center bg-light-surface-container-low border border-light-outline-variant/70 rounded-full hover:border-light-primary transition-colors">
+              <span
+                className="material-symbols-outlined text-[16px] text-light-primary pl-3 pointer-events-none"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
                 location_on
               </span>
+              <label htmlFor="top-city-select" className="sr-only">
+                Select city
+              </label>
               <select
                 id="top-city-select"
                 value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                className="appearance-none border-0 bg-transparent focus:ring-0 focus:outline-none text-xs font-semibold text-on-surface cursor-pointer pl-1.5 pr-7 py-1.5"
+                onChange={(e) => handleCityChange(e.target.value)}
+                className="appearance-none border-0 bg-transparent focus:ring-0 focus:outline-none font-label text-label-md text-light-on-surface cursor-pointer pl-1.5 pr-7 py-2"
               >
                 {CITIES_DATA.map((city) => (
                   <option key={city.id} value={city.id}>
@@ -246,383 +281,636 @@ const Onboarding = () => {
                   </option>
                 ))}
               </select>
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant absolute right-2 pointer-events-none">
+              <span className="material-symbols-outlined text-[16px] text-light-on-surface-variant absolute right-2 pointer-events-none">
                 expand_more
               </span>
             </div>
-          </div>
-        </div>
-      </header>
 
-      {/* Main Split Layout */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-8 md:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        {/* Left Column: Hero Visual, Vision & 6 Core Pillars */}
-        <section className="lg:col-span-7 flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <h1 className="font-headline-md text-3xl md:text-4xl font-bold tracking-tight text-on-surface leading-tight">
-              CityClove – Hyperlocal City Connection Platform
-            </h1>
-
-            <p className="text-sm md:text-base text-on-surface-variant leading-relaxed">
-              CityClove digitally connects citizens, farmers, local businesses, MSMEs, and civic
-              authorities within a city—bringing real-time community discussions, local news,
-              ward-level incident mapping, local shop discovery, agricultural product listings, and
-              business digitization onto a single platform.
-            </p>
-          </div>
-
-          {/* Editorial Neighborhood Illustration */}
-          <div className="rounded-xl overflow-hidden border border-outline-variant/40 bg-surface-container-lowest">
-            <img
-              src="/hero-cityclove.jpg"
-              alt="CityClove connecting local kirana stores, farmers, dairy suppliers, and civic wards"
-              className="w-full h-56 md:h-64 object-cover"
-            />
-          </div>
-
-          {/* 6 Core Feature Pillars */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {PLATFORM_PILLARS.map((pillar) => (
-              <div
-                key={pillar.title}
-                className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 flex items-start gap-3"
-              >
-                <div className="w-9 h-9 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[18px]">{pillar.icon}</span>
-                </div>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-on-surface leading-snug">
-                    {pillar.title}
-                  </h2>
-                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    {pillar.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Mission Footer */}
-          <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant leading-relaxed">
-            <span className="font-semibold text-on-surface">Mission: </span>
-            By connecting local producers directly with consumers, enabling citizens to report and
-            discuss civic problems, and helping small businesses establish digital storefronts,
-            CityClove strengthens local economies, improves civic participation, promotes digital
-            inclusion, and supports cleaner, better-connected cities.
-          </div>
-        </section>
-
-        {/* Right Column: Google & Email OTP Login/Sign Up */}
-        <section className="lg:col-span-5 w-full lg:sticky lg:top-24 flex flex-col gap-4">
-          <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-6 shadow-sm flex flex-col gap-5">
-            {/* Active Login / Sign Up Switcher */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-container-low border border-outline-variant/30">
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors ${
-                  authMode === 'login'
-                    ? 'bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant/30'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode('signup')}
-                className={`py-2 px-3 rounded-md text-xs font-semibold transition-colors ${
-                  authMode === 'signup'
-                    ? 'bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant/30'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/30">
-              <span className="text-on-surface-variant">Active City</span>
-              <span className="font-semibold text-primary flex items-center gap-1">
-                <span className="material-symbols-outlined text-[14px]">location_on</span>
-                <span>{selectedCity}</span>
-              </span>
-            </div>
-
-            {/* Google One Tap & Direct Gmail Login/Signup */}
-            {!pendingGoogle && (
-              <div className="flex flex-col gap-2">
-                <div className="w-full flex justify-center">
-                  <GoogleLogin
-                    onSuccess={(credentialResponse) => {
-                      if (!credentialResponse?.credential) {
-                        setErrorMsg('No Google credential received.');
-                        return;
-                      }
-                      setErrorMsg('');
-                      setInfoMsg('');
-                      googleAuthMutation.mutate({
-                        credential: credentialResponse.credential,
-                        city: selectedCity,
-                        mode: authMode,
-                        ...(authMode === 'signup'
-                          ? {
-                              displayName: displayName.trim() || undefined,
-                              username: username.trim() || undefined,
-                              isSeller,
-                            }
-                          : {}),
-                      });
-                    }}
-                    onError={() => setErrorMsg('Google sign-in failed or was cancelled.')}
-                    useOneTap
-                    theme="outline"
-                    size="large"
-                    shape="rectangular"
-                    text={authMode === 'signup' ? 'signup_with' : 'signin_with'}
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <div className="h-px bg-outline-variant/40 flex-1" />
-                  <span className="text-[11px] font-medium text-on-surface-variant">
-                    or continue with email OTP
-                  </span>
-                  <div className="h-px bg-outline-variant/40 flex-1" />
-                </div>
-              </div>
-            )}
-
-            {/* Verified Gmail Card when completing Google Sign Up */}
-            {pendingGoogle && (
-              <div className="p-3 rounded-lg bg-primary-container/40 border border-primary/30 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {pendingGoogle.avatar && (
-                    <img
-                      src={pendingGoogle.avatar}
-                      alt=""
-                      className="w-8 h-8 rounded-lg object-cover border border-outline-variant/40 shrink-0"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-on-surface truncate">
-                      {pendingGoogle.email}
-                    </div>
-                    <div className="text-[11px] text-primary font-medium">
-                      Verified via Google
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPendingGoogle(null);
-                    setInfoMsg('');
-                  }}
-                  className="text-xs text-on-surface-variant hover:text-on-surface font-medium shrink-0"
-                >
-                  Change
-                </button>
-              </div>
-            )}
-
-            {/* Info Banner (Redirect from Login -> Sign Up) */}
-            {infoMsg && (
-              <div className="p-3 rounded-lg bg-primary-container/50 text-on-primary-container border border-primary/25 flex items-start gap-2 text-xs">
-                <span className="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">
-                  info
-                </span>
-                <span>{infoMsg}</span>
-              </div>
-            )}
-
-            {/* Error Alert */}
-            {errorMsg && (
-              <div className="p-3 rounded-lg bg-error-container text-on-error-container border border-error/20 flex items-start gap-2 text-xs">
-                <span className="material-symbols-outlined text-[16px] text-error shrink-0 mt-0.5">
-                  error
-                </span>
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {/* Email / Sign Up Form vs OTP Verification */}
-            {step === 'email' ? (
-              <form onSubmit={handleEmailSubmit} className="flex flex-col gap-4">
-                {authMode === 'signup' && (
-                  <>
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-semibold text-on-surface-variant" htmlFor="signup-name">
-                        Full Name *
-                      </label>
-                      <input
-                        id="signup-name"
-                        type="text"
-                        required
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="e.g. Aarav Sharma"
-                        className="w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold text-on-surface-variant" htmlFor="signup-username">
-                          Username (optional)
-                        </label>
-                        <input
-                          id="signup-username"
-                          type="text"
-                          value={username}
-                          onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                          placeholder="aarav_indore"
-                          className="w-full h-11 px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold text-on-surface-variant">
-                          Account Type
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setIsSeller((v) => !v)}
-                          className={`h-11 px-3 rounded-lg border text-xs font-semibold flex items-center justify-between transition-colors ${
-                            isSeller
-                              ? 'bg-primary-container text-on-primary-container border-primary/40'
-                              : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40'
-                          }`}
-                        >
-                          <span>{isSeller ? 'Seller / Farmer' : 'Citizen'}</span>
-                          <span className="material-symbols-outlined text-[16px]">
-                            {isSeller ? 'storefront' : 'person'}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {!pendingGoogle && (
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-semibold text-on-surface-variant" htmlFor="email-input">
-                      Email Address *
-                    </label>
-                    <div className="relative">
-                      <span className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                        mail
-                      </span>
-                      <input
-                        id="email-input"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@gmail.com"
-                        className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm text-on-surface"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={
-                    pendingGoogle
-                      ? !displayName.trim() || googleAuthMutation.isPending
-                      : !email.trim() || sendEmailOtpMutation.isPending
-                  }
-                  className="w-full h-11 rounded-lg bg-primary text-on-primary text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
-                >
-                  <span>
-                    {pendingGoogle
-                      ? googleAuthMutation.isPending
-                        ? 'Creating account...'
-                        : 'Complete Sign Up with Google'
-                      : sendEmailOtpMutation.isPending
-                      ? 'Sending code to email...'
-                      : authMode === 'signup'
-                      ? 'Sign Up & Send Email OTP'
-                      : 'Send Login OTP'}
-                  </span>
-                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleOtpSubmit} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-on-surface-variant" htmlFor="otp-input">
-                      Email Verification Code
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setStep('email')}
-                      className="text-xs text-primary hover:underline font-medium"
-                    >
-                      Change email
-                    </button>
-                  </div>
-                  <p className="text-xs text-on-surface-variant">
-                    We sent a 6-digit code to <strong className="text-on-surface">{email}</strong>
-                  </p>
-                  <input
-                    id="otp-input"
-                    type="text"
-                    required
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="Enter 6-digit code"
-                    className="w-full h-12 px-4 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-base text-center tracking-[0.4em] text-on-surface tabular-nums"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={otp.length !== 6 || verifyEmailOtpMutation.isPending}
-                  className="w-full h-11 rounded-lg bg-primary text-on-primary text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
-                >
-                  <span>
-                    {verifyEmailOtpMutation.isPending
-                      ? 'Verifying...'
-                      : authMode === 'signup'
-                      ? 'Complete Sign Up'
-                      : 'Verify & Enter City'}
-                  </span>
-                  <span className="material-symbols-outlined text-[18px]">login</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={sendEmailOtpMutation.isPending}
-                  onClick={() => sendEmailOtpMutation.mutate({ emailStr: email.trim().toLowerCase(), purpose: authMode })}
-                  className="text-xs text-primary hover:underline font-medium self-center"
-                >
-                  {sendEmailOtpMutation.isPending ? 'Resending...' : 'Resend verification code'}
-                </button>
-              </form>
-            )}
-
-            {/* Small Single Demo Login Button (Dhanush) */}
-            <div className="pt-2 border-t border-outline-variant/30 flex justify-center">
+            {isAuthenticated ? (
               <button
                 type="button"
                 onClick={() => {
-                  setErrorMsg('');
-                  demoLoginMutation.mutate({ mobile: '9111122222', otp: '123456', city: selectedCity });
+                  setCity(selectedCity);
+                  navigate('/feed');
                 }}
-                disabled={demoLoginMutation.isPending}
-                className="w-full py-2 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
+                className="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 transition-opacity"
               >
-                <span className="material-symbols-outlined text-[16px]">person</span>
-                <span>{demoLoginMutation.isPending ? 'Logging in...' : 'Login as Demo User'}</span>
+                <span>Open Feed</span>
+                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
               </button>
-            </div>
+            ) : (
+              currentPath !== '/' && (
+                <button
+                  type="button"
+                  onClick={() => scrollToAuth('login')}
+                  className="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 transition-opacity"
+                >
+                  <span>Sign In</span>
+                  <span className="material-symbols-outlined text-[16px]">login</span>
+                </button>
+              )
+            )}
           </div>
-        </section>
+        </div>
+
+        {/* Mobile / Tablet Scrollable Sub-page Nav Strip */}
+        <div className="lg:hidden border-t border-light-outline-variant/40 bg-light-surface-container-lowest/95 px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {NAV_PAGES.map((item) => {
+            const active = currentPath === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap shrink-0 transition-colors ${
+                  active
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'bg-light-surface-container-low text-light-on-surface-variant'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]">{item.icon}</span>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Main Content Container */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-10">
+        {currentPath === '/idea' && (
+          <IdeaView selectedCity={selectedCity} onGoAuth={scrollToAuth} />
+        )}
+
+        {currentPath === '/plans' && (
+          <PlansView selectedCity={selectedCity} onGoAuth={scrollToAuth} />
+        )}
+
+        {currentPath === '/trust' && (
+          <TrustView selectedCity={selectedCity} onGoAuth={scrollToAuth} />
+        )}
+
+        {currentPath === '/investors' && (
+          <InvestorsView selectedCity={selectedCity} onGoAuth={scrollToAuth} />
+        )}
+
+        {currentPath === '/' && (
+          <div className="flex flex-col gap-12">
+            {/* Primary Above-the-Fold Split: Editorial Scene + Interactive Mockup (Left) | Auth Console (Right) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              {/* Left 7 Columns */}
+              <section className="lg:col-span-7 flex flex-col gap-6">
+                {/* Editorial Framed Hero Card with Open Sky Header Overlay */}
+                <div className="relative rounded-xl overflow-hidden border border-light-outline-variant/60 bg-light-surface-container-lowest shadow-sm">
+                  <div className="relative h-[300px] sm:h-[330px] md:h-[360px] w-full overflow-hidden">
+                    <img
+                      src="/images/cityclove-square-hero.jpg"
+                      alt="Morning city square in Indore showing citizens discussing local news, cycling couriers, and produce stands"
+                      className="w-full h-full object-cover object-right-bottom"
+                    />
+                    {/* Calm directional fade keeping the left headline ultra legible */}
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          'linear-gradient(105deg, rgba(244,251,244,0.96) 0%, rgba(244,251,244,0.88) 44%, rgba(244,251,244,0.18) 82%, rgba(244,251,244,0.02) 100%)',
+                      }}
+                    />
+
+                    <div className="absolute inset-0 p-6 md:p-8 flex flex-col justify-between max-w-xl">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-lowest/90 border border-light-outline-variant/60 font-label text-label-md text-light-primary">
+                          <span className="w-2 h-2 rounded-full bg-brand-clover animate-pulse" />
+                          <span>{cityMeta.tagline}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-2.5 my-auto">
+                        <h1 className="font-headline text-3xl sm:text-4xl font-bold tracking-tight text-light-on-surface leading-[1.12]">
+                          The social &amp; discussion infrastructure for cities.
+                        </h1>
+                        <p className="font-body text-body-md text-light-on-surface-variant leading-relaxed">
+                          Replace scattered Instagram comments, WhatsApp forwards, and dead groups with one live digital layer for{' '}
+                          <strong className="text-light-on-surface font-semibold">{selectedCity}</strong> news discourse, civic ward maps, dual-identity safety, and local storefronts.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Link
+                          to="/idea"
+                          className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-dark-surface-container-lowest text-dark-on-surface font-label text-label-md hover:opacity-95 transition-opacity"
+                        >
+                          <span>Read Strategic Idea</span>
+                          <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                        </Link>
+                        <Link
+                          to="/plans"
+                          className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant/70 text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors"
+                        >
+                          <span>3-Phase Roadmap</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Interactive CityClove App Preview (Reacts to Selected City) */}
+                <LiveCityMockup
+                  selectedCity={selectedCity}
+                  onQuickJoin={() => scrollToAuth('signup')}
+                />
+              </section>
+
+              {/* Right 5 Columns: Sticky Functional Login / Sign Up Console */}
+              <section
+                id="cityclove-auth-console"
+                className="lg:col-span-5 w-full lg:sticky lg:top-24 flex flex-col gap-4"
+              >
+                <div className="bg-light-surface-container-lowest border border-light-outline-variant/70 rounded-xl p-6 shadow-[0_20px_50px_rgba(14,21,17,0.08)] flex flex-col gap-5">
+                  {/* Console Header */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="font-label text-label-md text-light-primary">
+                        cityclove.com Access
+                      </div>
+                      <h2 className="font-headline text-headline-md text-light-on-surface mt-0.5">
+                        {authMode === 'login'
+                          ? `Enter ${selectedCity} Live`
+                          : `Join ${selectedCity} Network`}
+                      </h2>
+                    </div>
+
+                    <div className="px-2.5 py-1 rounded-full bg-light-secondary-container/60 text-light-on-secondary-container font-label text-[11px] flex items-center gap-1 shrink-0">
+                      <span className="material-symbols-outlined text-[14px]">location_on</span>
+                      <span>{selectedCity}</span>
+                    </div>
+                  </div>
+
+                  {/* Active Login / Sign Up Switcher */}
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-surface-container-low border border-light-outline-variant/50">
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className={`min-h-[38px] px-3 rounded-full font-label text-label-md transition-colors ${
+                        authMode === 'login'
+                          ? 'bg-light-primary text-light-on-primary shadow-xs'
+                          : 'text-light-on-surface-variant hover:text-light-on-surface'
+                      }`}
+                    >
+                      Login
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('signup')}
+                      className={`min-h-[38px] px-3 rounded-full font-label text-label-md transition-colors ${
+                        authMode === 'signup'
+                          ? 'bg-light-primary text-light-on-primary shadow-xs'
+                          : 'text-light-on-surface-variant hover:text-light-on-surface'
+                      }`}
+                    >
+                      Sign Up
+                    </button>
+                  </div>
+
+                  {/* Google One Tap & Direct Gmail Login/Signup */}
+                  {!pendingGoogle && (
+                    <div className="flex flex-col gap-2.5">
+                      <div className="w-full flex justify-center">
+                        <GoogleLogin
+                          onSuccess={(credentialResponse) => {
+                            if (!credentialResponse?.credential) {
+                              setErrorMsg('No Google credential received.');
+                              return;
+                            }
+                            setErrorMsg('');
+                            setInfoMsg('');
+                            googleAuthMutation.mutate({
+                              credential: credentialResponse.credential,
+                              city: selectedCity,
+                              mode: authMode,
+                              ...(authMode === 'signup'
+                                ? {
+                                    displayName: displayName.trim() || undefined,
+                                    username: username.trim() || undefined,
+                                    isSeller,
+                                  }
+                                : {}),
+                            });
+                          }}
+                          onError={() => setErrorMsg('Google sign-in failed or was cancelled.')}
+                          useOneTap
+                          theme="outline"
+                          size="large"
+                          shape="pill"
+                          text={authMode === 'signup' ? 'signup_with' : 'signin_with'}
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <div className="h-px bg-light-outline-variant/50 flex-1" />
+                        <span className="font-label text-[11px] text-light-on-surface-variant">
+                          or continue with email OTP
+                        </span>
+                        <div className="h-px bg-light-outline-variant/50 flex-1" />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Verified Gmail Card when completing Google Sign Up */}
+                  {pendingGoogle && (
+                    <div className="p-3 rounded-lg bg-light-secondary-container/40 border border-light-primary/30 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {pendingGoogle.avatar && (
+                          <img
+                            src={pendingGoogle.avatar}
+                            alt=""
+                            className="w-8 h-8 rounded-full object-cover border border-light-outline-variant/50 shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-headline text-label-md text-light-on-surface truncate">
+                            {pendingGoogle.email}
+                          </div>
+                          <div className="font-label text-[11px] text-light-primary">
+                            Verified via Google
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendingGoogle(null);
+                          setInfoMsg('');
+                        }}
+                        className="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface shrink-0"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Info Banner (Redirect from Login -> Sign Up) */}
+                  {infoMsg && (
+                    <div className="p-3 rounded-lg bg-light-secondary-container/50 text-light-on-secondary-container border border-light-primary/25 flex items-start gap-2 font-body text-body-sm">
+                      <span className="material-symbols-outlined text-[16px] text-light-primary shrink-0 mt-0.5">
+                        info
+                      </span>
+                      <span>{infoMsg}</span>
+                    </div>
+                  )}
+
+                  {/* Error Alert */}
+                  {errorMsg && (
+                    <div className="p-3 rounded-lg bg-light-error-container text-light-on-error-container border border-light-error/25 flex items-start gap-2 font-body text-body-sm">
+                      <span className="material-symbols-outlined text-[16px] text-light-error shrink-0 mt-0.5">
+                        error
+                      </span>
+                      <span>{errorMsg}</span>
+                    </div>
+                  )}
+
+                  {/* Email / Sign Up Form vs OTP Verification */}
+                  {step === 'email' ? (
+                    <form onSubmit={handleEmailSubmit} className="flex flex-col gap-3.5">
+                      {authMode === 'signup' && (
+                        <>
+                          <div className="flex flex-col gap-1">
+                            <label
+                              className="font-label text-label-md text-light-on-surface-variant"
+                              htmlFor="signup-name"
+                            >
+                              Full Name *
+                            </label>
+                            <input
+                              id="signup-name"
+                              type="text"
+                              required
+                              value={displayName}
+                              onChange={(e) => setDisplayName(e.target.value)}
+                              placeholder="e.g. Aarav Sharma"
+                              className="w-full h-11 px-3.5 rounded-lg bg-light-surface-container-low border border-light-outline-variant/60 focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 outline-none font-body text-body-md text-light-on-surface"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="flex flex-col gap-1">
+                              <label
+                                className="font-label text-label-md text-light-on-surface-variant"
+                                htmlFor="signup-username"
+                              >
+                                Handle (optional)
+                              </label>
+                              <input
+                                id="signup-username"
+                                type="text"
+                                value={username}
+                                onChange={(e) =>
+                                  setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))
+                                }
+                                placeholder="aarav_indore"
+                                className="w-full h-11 px-3.5 rounded-lg bg-light-surface-container-low border border-light-outline-variant/60 focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 outline-none font-body text-body-md text-light-on-surface"
+                              />
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                              <span className="font-label text-label-md text-light-on-surface-variant">
+                                Role in City
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setIsSeller((v) => !v)}
+                                className={`h-11 px-3 rounded-lg border font-label text-label-md flex items-center justify-between transition-colors ${
+                                  isSeller
+                                    ? 'bg-light-secondary-container text-light-on-secondary-container border-light-primary/40'
+                                    : 'bg-light-surface-container-low text-light-on-surface-variant border-light-outline-variant/60'
+                                }`}
+                              >
+                                <span>{isSeller ? 'Seller / Farmer' : 'Citizen'}</span>
+                                <span className="material-symbols-outlined text-[16px]">
+                                  {isSeller ? 'storefront' : 'person'}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {!pendingGoogle && (
+                        <div className="flex flex-col gap-1">
+                          <label
+                            className="font-label text-label-md text-light-on-surface-variant"
+                            htmlFor="email-input"
+                          >
+                            Verified Private Email *
+                          </label>
+                          <div className="relative">
+                            <span className="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                              mail
+                            </span>
+                            <input
+                              id="email-input"
+                              type="email"
+                              autoComplete="email"
+                              required
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              placeholder="you@gmail.com"
+                              className="w-full h-11 pl-10 pr-3.5 rounded-lg bg-light-surface-container-low border border-light-outline-variant/60 focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 outline-none font-body text-body-md text-light-on-surface"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={
+                          pendingGoogle
+                            ? !displayName.trim() || googleAuthMutation.isPending
+                            : !email.trim() || sendEmailOtpMutation.isPending
+                        }
+                        className="w-full h-11 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.99] transition disabled:opacity-50"
+                      >
+                        <span>
+                          {pendingGoogle
+                            ? googleAuthMutation.isPending
+                              ? 'Creating account...'
+                              : 'Complete Sign Up with Google'
+                            : sendEmailOtpMutation.isPending
+                            ? 'Sending code to email...'
+                            : authMode === 'signup'
+                            ? 'Sign Up & Send Email OTP'
+                            : 'Send Login OTP'}
+                        </span>
+                        <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleOtpSubmit} className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between">
+                          <label
+                            className="font-label text-label-md text-light-on-surface-variant"
+                            htmlFor="otp-input"
+                          >
+                            Email Verification Code
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setStep('email')}
+                            className="font-label text-label-md text-light-primary hover:underline"
+                          >
+                            Change email
+                          </button>
+                        </div>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          We sent a 6-digit code to <strong className="text-light-on-surface">{email}</strong>
+                        </p>
+                        <input
+                          id="otp-input"
+                          type="text"
+                          required
+                          value={otp}
+                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="Enter 6-digit code"
+                          className="w-full h-12 px-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant/60 focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 outline-none text-base text-center tracking-[0.4em] text-light-on-surface tabular-nums"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={otp.length !== 6 || verifyEmailOtpMutation.isPending}
+                        className="w-full h-11 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-50"
+                      >
+                        <span>
+                          {verifyEmailOtpMutation.isPending
+                            ? 'Verifying...'
+                            : authMode === 'signup'
+                            ? 'Complete Sign Up'
+                            : 'Verify & Enter City'}
+                        </span>
+                        <span className="material-symbols-outlined text-[18px]">login</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={sendEmailOtpMutation.isPending}
+                        onClick={() =>
+                          sendEmailOtpMutation.mutate({
+                            emailStr: email.trim().toLowerCase(),
+                            purpose: authMode,
+                          })
+                        }
+                        className="font-label text-label-md text-light-primary hover:underline self-center"
+                      >
+                        {sendEmailOtpMutation.isPending ? 'Resending...' : 'Resend verification code'}
+                      </button>
+                    </form>
+                  )}
+
+                  {/* Privacy Promise Note */}
+                  <div className="p-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant/40 flex items-start gap-2 font-body text-[12px] text-light-on-surface-variant">
+                    <span className="material-symbols-outlined text-[16px] text-light-primary shrink-0 mt-0.5">
+                      lock
+                    </span>
+                    <span>
+                      Dual Identity Protection: Your verified email stays inside your private vault while allowing named or anonymous civic speech.
+                    </span>
+                  </div>
+
+                  {/* Single Instant Demo User Button (Dhanush) */}
+                  <div className="pt-2 border-t border-light-outline-variant/40 flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setErrorMsg('');
+                        demoLoginMutation.mutate({
+                          mobile: '9111122222',
+                          otp: '123456',
+                          city: selectedCity,
+                        });
+                      }}
+                      disabled={demoLoginMutation.isPending}
+                      className="w-full min-h-[42px] px-4 rounded-full bg-light-error hover:opacity-95 text-light-on-error font-label text-label-md flex items-center justify-center gap-2 transition disabled:opacity-60"
+                    >
+                      <span className="material-symbols-outlined text-[17px]">person</span>
+                      <span>
+                        {demoLoginMutation.isPending
+                          ? 'Entering Demo Session...'
+                          : 'Login as Demo User'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* Strategic Report Chapter Directory (Visual Gateway Cards) */}
+            <section className="flex flex-col gap-5 pt-4 border-t border-light-outline-variant/50">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
+                <div>
+                  <span className="font-label text-label-md text-light-primary">
+                    Strategic Product &amp; Business Architecture
+                  </span>
+                  <h2 className="font-headline text-headline-lg text-light-on-surface mt-0.5">
+                    Explore the full CityClove blueprint
+                  </h2>
+                </div>
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  4 dedicated views · Interactive product &amp; business documentation
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <Link
+                  to="/idea"
+                  className="group p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 hover:border-light-primary transition-colors flex flex-col justify-between gap-4"
+                >
+                  <div className="flex flex-col gap-2">
+                    <div className="w-10 h-10 rounded-lg bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[20px]">lightbulb</span>
+                    </div>
+                    <h3 className="font-headline text-title-md text-light-on-surface group-hover:text-light-primary transition-colors">
+                      Current Idea &amp; Thesis
+                    </h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Why fragmented city chatter becomes organized local news, polls, and real-time civic pulse.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary">
+                    <span>Open Idea</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </span>
+                </Link>
+
+                <Link
+                  to="/plans"
+                  className="group p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 hover:border-light-primary transition-colors flex flex-col justify-between gap-4"
+                >
+                  <div className="flex flex-col gap-2">
+                    <img
+                      src="/hero-cityclove.jpg"
+                      alt="Neighborhood storefronts and ward commerce"
+                      className="w-full h-24 rounded-lg object-cover border border-light-outline-variant/40 mb-1"
+                    />
+                    <h3 className="font-headline text-title-md text-light-on-surface group-hover:text-light-primary transition-colors">
+                      Next Plans &amp; 3-Phase GTM
+                    </h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      News Portal partnerships, contributor coupon rewards, risk engineering, and Phase 1–3 rollout.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary">
+                    <span>View Roadmap</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </span>
+                </Link>
+
+                <Link
+                  to="/trust"
+                  className="group p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 hover:border-light-primary transition-colors flex flex-col justify-between gap-4"
+                >
+                  <div className="flex flex-col gap-2">
+                    <img
+                      src="/images/dual-identity-tiles.jpg"
+                      alt="Dual Identity Vault architecture tiles"
+                      className="w-full h-24 rounded-lg object-cover border border-light-outline-variant/40 mb-1"
+                    />
+                    <h3 className="font-headline text-title-md text-light-on-surface group-hover:text-light-primary transition-colors">
+                      Identity, Trust &amp; UX
+                    </h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Private verified vault + public handles, Trust Score tiers, and City-First design philosophy.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary">
+                    <span>Inspect Trust</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </span>
+                </Link>
+
+                <Link
+                  to="/investors"
+                  className="group p-5 rounded-xl bg-dark-surface-container-lowest text-dark-on-surface border border-dark-outline-variant/60 hover:border-dark-primary transition-colors flex flex-col justify-between gap-4"
+                >
+                  <div className="flex flex-col gap-2">
+                    <div className="w-10 h-10 rounded-lg bg-dark-primary-container/20 text-dark-primary flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[20px]">trending_up</span>
+                    </div>
+                    <h3 className="font-headline text-title-md text-dark-on-surface group-hover:text-dark-primary transition-colors">
+                      Investor Brief &amp; Moat
+                    </h3>
+                    <p className="font-body text-body-sm text-dark-on-surface-variant">
+                      Hyperlocal network effects, daily civic-to-commerce flywheel, and multi-city rollout model.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-label text-label-md text-dark-primary">
+                    <span>Open Brief</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </span>
+                </Link>
+              </div>
+            </section>
+          </div>
+        )}
       </main>
+
+      {/* Quiet Editorial Footer */}
+      <footer className="border-t border-light-outline-variant/50 bg-light-surface-container-lowest mt-12">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-light-on-surface-variant">
+          <div className="flex items-center gap-2">
+            <img src="/logo.png" alt="CityClove" className="w-5 h-5 rounded-xs object-cover" />
+            <span className="font-headline font-semibold text-light-on-surface">CityClove</span>
+            <span>·</span>
+            <span>cityclove.com — Hyperlocal City Infrastructure</span>
+          </div>
+          <div className="flex items-center gap-4">
+            {NAV_PAGES.map((p) => (
+              <Link key={p.path} to={p.path} className="hover:text-light-primary transition-colors">
+                {p.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };

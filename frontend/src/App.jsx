@@ -20,6 +20,10 @@ function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Onboarding />} />
+          <Route path="/idea" element={<Onboarding />} />
+          <Route path="/plans" element={<Onboarding />} />
+          <Route path="/trust" element={<Onboarding />} />
+          <Route path="/investors" element={<Onboarding />} />
           <Route path="/feed" element={<Feed />} />
           <Route path="/city-hall" element={<CityHall />} />
           <Route path="/messages" element={<Messages />} />
