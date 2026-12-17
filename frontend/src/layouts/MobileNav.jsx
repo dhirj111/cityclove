@@ -10,13 +10,13 @@ const MobileNav = ({ className = '' }) => {
     { path: ROUTES.FEED, icon: 'home', label: 'Home' },
     { path: ROUTES.MESSAGES, icon: 'mail', label: 'Inbox' },
     { path: ROUTES.ROOMS, icon: 'groups', label: 'Rooms' },
-    { path: ROUTES.CITY_HALL, icon: 'chat', label: 'City Hall' },
-    { path: `/profile/${user?.username}`, icon: 'person', label: 'Profile' },
+    { path: ROUTES.CITY_HALL, icon: 'account_balance', label: 'City Hall' },
+    { path: `/profile/${user?.username}`, icon: 'account_circle', label: 'Profile' },
   ];
 
   return (
     <nav
-      className={`md:hidden bg-surface-container-lowest fixed bottom-0 left-0 right-0 w-full z-[9999] rounded-t-xl shadow-[0_-4px_20px_rgba(0,0,0,0.08)] flex justify-around items-center px-2 pt-2 ${className}`}
+      className={`md:hidden bg-light-surface-container-lowest/95 backdrop-blur-xl border-t border-light-outline-variant/60 fixed bottom-0 left-0 right-0 w-full z-[9999] flex justify-around items-center px-gutter-sm pt-gutter-sm ${className}`}
       style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}
     >
       {navLinks.map((link) => (
@@ -24,22 +24,29 @@ const MobileNav = ({ className = '' }) => {
           key={link.label}
           to={link.path}
           className={({ isActive }) =>
-            `flex flex-col items-center justify-center px-3 py-1.5 rounded-xl transition-all duration-200 ${
+            `flex flex-col items-center justify-center min-w-[56px] transition duration-tab-switch ease-tab-switch active:scale-95 ${
               isActive
-                ? 'bg-primary-container text-on-primary-container scale-105'
-                : 'text-on-surface-variant hover:bg-surface-variant/30'
+                ? 'text-light-primary font-semibold'
+                : 'text-light-on-surface-variant hover:text-light-on-surface'
             }`
           }
         >
           {({ isActive }) => (
             <>
-              <span
-                className="material-symbols-outlined"
-                style={{ fontVariationSettings: `'FILL' ${isActive ? 1 : 0}` }}
+              <div
+                className={`px-3.5 py-1 rounded-full flex items-center justify-center transition-colors ${
+                  isActive ? 'bg-light-secondary-container/70 text-light-primary' : ''
+                }`}
               >
-                {link.icon}
-              </span>
-              <span className="font-label-sm text-[10px] mt-1 font-semibold">{link.label}</span>
+                <span
+                  className="material-symbols-outlined text-[22px]"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                  aria-hidden="true"
+                >
+                  {link.icon}
+                </span>
+              </div>
+              <span className="font-label text-[11px] mt-0.5 leading-tight">{link.label}</span>
             </>
           )}
         </NavLink>

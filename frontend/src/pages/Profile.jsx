@@ -126,319 +126,432 @@ const Profile = () => {
   const cityColor = CITY_COLORS[profile.city] || CITY_COLORS.Indore;
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden pb-10">
-      
-      {/* Profile Header */}
-      <div className="relative mb-6">
-        {/* Cover Photo / Gradient Banner */}
-        <div 
-          className="h-28 sm:h-44 w-full sm:rounded-xl border-b sm:border border-outline-variant/40 object-cover"
-          style={{ background: `linear-gradient(135deg, ${cityColor}30 0%, #e2e8f0 100%)` }}
-        />
-        
-        <div className="px-4 sm:px-6 relative">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3 -mt-12 sm:-mt-16 mb-4">
-            <img 
-              src={profile.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=anon'} 
+    <div className="w-full max-w-full overflow-x-hidden pb-10 flex flex-col">
+      {/* Cover Banner */}
+      <div className="h-24 sm:h-32 w-full bg-gradient-to-br from-light-secondary-container/70 via-light-surface-container-low to-light-primary-container/25 border-b border-light-outline-variant/40" />
+
+      {/* Profile Identity & Actions */}
+      <section className="px-gutter-md pb-gutter-md flex flex-col gap-gutter-12">
+        {/* Overlapping Avatar + Action Row */}
+        <div className="flex flex-col gap-gutter-12">
+          <div className="-mt-10 flex items-end justify-between gap-gutter-sm">
+            <img
+              src={profile.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=anon'}
               alt={profile.username}
-              className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-surface bg-surface-container object-cover shadow-md shrink-0"
+              className="w-20 h-20 rounded-full object-cover ring-4 ring-light-surface-container-lowest border border-light-outline-variant/60 bg-light-surface-container-low shrink-0"
             />
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              {isMe ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => toggleSellerMutation.mutate(!profile.isSeller)}
-                    disabled={toggleSellerMutation.isPending}
-                    className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all border ${
-                      profile.isSeller
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                        : 'bg-primary text-on-primary border-primary hover:opacity-90'
-                    }`}
-                  >
-                    {toggleSellerMutation.isPending ? (
-                      'Updating...'
-                    ) : profile.isSeller ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px]">storefront</span>
-                        <span>Seller Mode ON</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px]">storefront</span>
-                        <span>Switch to Seller</span>
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openEditModal}
-                    className="px-4 py-1.5 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors"
-                  >
-                    Edit Profile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="px-3.5 py-1.5 rounded-lg border border-error/30 bg-error-container/40 text-error text-sm font-semibold hover:bg-error-container transition-colors inline-flex items-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">logout</span>
-                    <span>Logout</span>
-                  </button>
-                </>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isAuthenticated) return navigate('/');
-                      navigate(`/messages?user=${profile._id}`);
-                    }}
-                    className="px-4 py-1.5 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-sm">mail</span>
-                    <span>Message</span>
-                  </button>
-                  <button 
-                    onClick={() => {
-                      if (!isAuthenticated) return navigate('/');
-                      followMutation.mutate(profile.isFollowing);
-                    }}
-                    disabled={followMutation.isPending}
-                    className={`px-5 py-1.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 ${
-                      profile.isFollowing 
-                        ? 'bg-surface-container-low border border-outline-variant text-on-surface hover:border-error hover:text-error hover:bg-error-container/30' 
-                        : 'bg-primary text-on-primary hover:opacity-95'
-                    }`}
-                  >
-                    {followMutation.isPending ? '...' : profile.isFollowing ? 'Following' : 'Follow'}
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
 
-          <div>
-            <div className="flex flex-col">
-              <h1 className="text-2xl font-bold text-on-surface leading-tight flex flex-wrap items-center gap-2">
-                {profile.displayName || profile.username}
-                {profile.role === 'publisher' && (
-                  <span className="badge-publisher mt-1">Publisher</span>
-                )}
-                {profile.isSeller && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
-                    <span className="material-symbols-outlined text-[14px]">verified</span>
-                    <span>Verified Seller</span>
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            {isMe ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => toggleSellerMutation.mutate(!profile.isSeller)}
+                  disabled={toggleSellerMutation.isPending}
+                  className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-12 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary disabled:opacity-50"
+                >
+                  <span
+                    className="material-symbols-outlined text-title-sm"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    aria-hidden="true"
+                  >
+                    storefront
                   </span>
-                )}
-              </h1>
-              <span className="text-on-surface-variant text-sm font-medium">@{profile.username}</span>
-            </div>
+                  <span>
+                    {toggleSellerMutation.isPending
+                      ? 'Updating...'
+                      : profile.isSeller
+                      ? 'Seller Mode ON'
+                      : 'Switch to Seller'}
+                  </span>
+                </button>
 
-            {profile.bio && (
-              <p className="mt-3 text-on-surface text-sm whitespace-pre-wrap max-w-2xl leading-relaxed">
-                {profile.bio}
-              </p>
+                <button
+                  type="button"
+                  onClick={openEditModal}
+                  className="inline-flex items-center justify-center min-h-[44px] px-gutter-12 rounded-full bg-light-surface-container-low border border-light-outline-variant/70 text-light-on-surface font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:bg-light-surface-container-high active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                >
+                  Edit Profile
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-12 rounded-full bg-light-error-container/30 border border-light-error/30 text-light-error font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:bg-light-error-container/50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error"
+                >
+                  <span
+                    className="material-symbols-outlined text-title-sm"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    aria-hidden="true"
+                  >
+                    logout
+                  </span>
+                  <span>Logout</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isAuthenticated) return navigate('/');
+                    navigate(`/messages?user=${profile._id}`);
+                  }}
+                  className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-12 rounded-full bg-light-surface-container-low border border-light-outline-variant/70 text-light-on-surface font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:bg-light-surface-container-high active:scale-95"
+                >
+                  <span className="material-symbols-outlined text-title-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
+                    mail
+                  </span>
+                  <span>Message</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isAuthenticated) return navigate('/');
+                    followMutation.mutate(profile.isFollowing);
+                  }}
+                  disabled={followMutation.isPending}
+                  className={`inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full font-label text-label-md transition duration-tap-feedback ease-tap-feedback active:scale-95 disabled:opacity-50 ${
+                    profile.isFollowing
+                      ? 'bg-light-surface-container-low border border-light-outline-variant/70 text-light-on-surface hover:border-light-error hover:text-light-error'
+                      : 'bg-light-primary text-light-on-primary hover:opacity-95'
+                  }`}
+                >
+                  {followMutation.isPending ? '...' : profile.isFollowing ? 'Following' : 'Follow'}
+                </button>
+              </>
             )}
-
-            <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-on-surface-variant">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px]" style={{ color: cityColor }}>location_on</span>
-                <span>{profile.city}</span>
-                {profile.defaultArea && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface">
-                    Active Area: {profile.defaultArea}
-                  </span>
-                )}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px]">calendar_month</span>
-                <span>Joined {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
-              </span>
-            </div>
-
-            <div className="flex gap-4 mt-4 text-sm font-medium">
-              <button
-                onClick={() => setFollowModal('following')}
-                className="hover:underline text-left active:opacity-70 transition-opacity"
-              >
-                <span className="text-on-surface font-bold">{formatCount(profile.following || 0)}</span>{' '}
-                <span className="text-on-surface-variant">Following</span>
-              </button>
-              <button
-                onClick={() => setFollowModal('followers')}
-                className="hover:underline text-left active:opacity-70 transition-opacity"
-              >
-                <span className="text-on-surface font-bold">{formatCount(profile.followers || 0)}</span>{' '}
-                <span className="text-on-surface-variant">Followers</span>
-              </button>
-              <div>
-                <span className="text-on-surface font-bold">{profile.trustScore || 50}</span>{' '}
-                <span className="text-on-surface-variant">Trust Score</span>
-              </div>
-            </div>
           </div>
         </div>
-      </div>
 
-      {/* Seller Profile & Shop Registration Section */}
-      {(profile.isSeller || userShops.length > 0) && (
-        <div className="mx-4 sm:mx-0 mb-6 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary">storefront</span>
-                <span>Seller Storefronts</span>
-              </h2>
-              <p className="text-xs text-on-surface-variant">
-                Creator: <span className="font-semibold text-on-surface">@{profile.username}</span> · Default Area:{' '}
-                <span className="font-semibold text-primary">{profile.defaultArea || profile.city}</span>
-              </p>
-            </div>
-
-            {isMe && profile.isSeller && userShops.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowShopCreator((v) => !v)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-outline-variant/60 bg-surface-container-low hover:bg-surface-container text-on-surface inline-flex items-center gap-1 transition-colors"
-              >
-                <span className="material-symbols-outlined text-[15px]">
-                  {showShopCreator ? 'close' : 'add'}
+        {/* Name, Handle & Bio */}
+        <div className="flex flex-col gap-gutter-xs">
+          <div className="flex items-baseline gap-gutter-sm flex-wrap">
+            <h1 className="font-headline text-headline-md text-light-on-surface">
+              {profile.displayName || profile.username}
+            </h1>
+            <span className="font-label text-label-lg text-light-on-surface-variant">
+              @{profile.username}
+            </span>
+            {profile.role === 'publisher' && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-label bg-light-secondary-container text-light-on-secondary-container">
+                Publisher
+              </span>
+            )}
+            {profile.isSeller && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-label bg-light-secondary-container/70 text-light-on-secondary-container">
+                <span className="material-symbols-outlined text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                  verified
                 </span>
-                <span>{showShopCreator ? 'Hide' : 'Open New Shop'}</span>
-              </button>
+                <span>Verified Seller</span>
+              </span>
             )}
           </div>
 
-          {/* Listed / Owned Shops (Shown first!) */}
-          {userShops.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {userShops.map((shop) => {
-                const catMeta = SHOP_CATEGORY_MAP[shop.category] || { icon: 'storefront', label: 'Shop' };
-                return (
-                  <div
-                    key={shop._id}
-                    className="rounded-xl border border-outline-variant/40 bg-surface-container-low p-3.5 flex flex-col justify-between gap-2.5"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 text-primary">
-                          <span className="material-symbols-outlined text-[13px]">{catMeta.icon}</span>
-                          <span>{catMeta.label}</span>
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
-                            shop.isOpen ? 'bg-emerald-500/15 text-emerald-700' : 'bg-error-container text-on-error-container'
-                          }`}
-                        >
-                          {shop.isOpen ? 'OPEN' : 'CLOSED'}
-                        </span>
-                      </div>
-                      <h3 className="font-bold text-sm text-on-surface mt-2">{shop.name}</h3>
-                      <p className="text-[11px] font-mono text-primary truncate">
-                        cityclove.com/shop/{shop.slug}
-                      </p>
-                      <p className="text-xs text-on-surface-variant mt-1 line-clamp-2">{shop.about}</p>
-                    </div>
+          {profile.bio && (
+            <p className="font-body text-body-md text-light-on-surface text-pretty whitespace-pre-wrap">
+              {profile.bio}
+            </p>
+          )}
+        </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-outline-variant/20 text-xs">
-                      <span className="font-semibold text-on-surface-variant inline-flex items-center gap-1 tabular-nums">
-                        <span className="material-symbols-outlined text-[14px] text-amber-600">star</span>
-                        <span>{shop.ratingAverage || 'New'} ({shop.ratingCount || 0})</span>
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {isMe && (
+        {/* Location & Join Metadata */}
+        <div className="flex flex-col gap-gutter-xs text-light-on-surface-variant">
+          <div className="flex flex-wrap items-center gap-x-gutter-sm gap-y-gutter-xs">
+            <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant">
+              <span
+                className="material-symbols-outlined text-title-sm text-light-primary"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+                aria-hidden="true"
+              >
+                location_on
+              </span>
+              {profile.city}
+            </span>
+            {profile.defaultArea && (
+              <span className="font-label text-label-md text-light-on-surface">
+                Active Area: <span className="text-light-primary">{profile.defaultArea}</span>
+              </span>
+            )}
+          </div>
+
+          <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant">
+            <span
+              className="material-symbols-outlined text-title-sm text-light-on-surface-variant"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+              aria-hidden="true"
+            >
+              calendar_today
+            </span>
+            Joined {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+          </span>
+        </div>
+
+        {/* Social & Trust Stats Strip */}
+        <div className="flex items-center gap-gutter-md pt-gutter-xs border-t border-light-outline-variant/40">
+          <button
+            type="button"
+            onClick={() => setFollowModal('following')}
+            className="flex items-baseline gap-gutter-xs hover:underline text-left active:opacity-70 transition-opacity"
+          >
+            <span className="font-title text-title-md text-light-on-surface tabular-nums">
+              {formatCount(profile.following || 0)}
+            </span>
+            <span className="font-label text-label-md text-light-on-surface-variant">Following</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFollowModal('followers')}
+            className="flex items-baseline gap-gutter-xs hover:underline text-left active:opacity-70 transition-opacity"
+          >
+            <span className="font-title text-title-md text-light-on-surface tabular-nums">
+              {formatCount(profile.followers || 0)}
+            </span>
+            <span className="font-label text-label-md text-light-on-surface-variant">Followers</span>
+          </button>
+          <div className="flex items-baseline gap-gutter-xs">
+            <span className="font-title text-title-md text-light-primary tabular-nums">
+              {profile.trustScore || 50}
+            </span>
+            <span className="font-label text-label-md text-light-on-surface-variant">Trust Score</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Seller Storefronts Section */}
+      {(profile.isSeller || userShops.length > 0) && (
+        <section aria-label="Seller Storefronts" className="px-gutter-md pb-gutter-md">
+          <div className="p-gutter-md rounded-lg bg-light-surface-container-low/80 border border-light-outline-variant/60 flex flex-col gap-gutter-12">
+            {/* Storefronts Header */}
+            <div className="flex items-start justify-between gap-gutter-sm">
+              <div className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center gap-gutter-sm">
+                  <span
+                    className="material-symbols-outlined text-title-lg text-light-primary"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    aria-hidden="true"
+                  >
+                    storefront
+                  </span>
+                  <h2 className="font-title text-title-md text-light-on-surface">Seller Storefronts</h2>
+                </div>
+                <p className="font-label text-label-md text-light-on-surface-variant">
+                  Creator: <span className="text-light-on-surface">@{profile.username}</span> · Default Area:{' '}
+                  <span className="text-light-primary">{profile.defaultArea || profile.city}</span>
+                </p>
+              </div>
+
+              {isMe && profile.isSeller && userShops.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowShopCreator((v) => !v)}
+                  className="inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-12 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/70 text-light-on-surface font-label text-label-md hover:bg-light-surface-container-high active:scale-95 transition shrink-0"
+                >
+                  <span className="material-symbols-outlined text-title-sm">
+                    {showShopCreator ? 'close' : 'add'}
+                  </span>
+                  <span>{showShopCreator ? 'Hide' : 'Open New Shop'}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Listed / Owned Shops (Shown first!) */}
+            {userShops.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-12">
+                {userShops.map((shop) => {
+                  const catMeta = SHOP_CATEGORY_MAP[shop.category] || { icon: 'storefront', label: 'Shop' };
+                  return (
+                    <article
+                      key={shop._id}
+                      className="p-gutter-12 rounded-md bg-light-surface-container-lowest border border-light-outline-variant/60 flex flex-col justify-between gap-gutter-sm"
+                    >
+                      <div className="flex flex-col gap-gutter-sm">
+                        <div className="flex items-center justify-between gap-gutter-sm">
+                          <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container/70 text-light-on-secondary-container font-label text-label-md">
+                            <span
+                              className="material-symbols-outlined text-title-sm"
+                              style={{ fontVariationSettings: "'FILL' 1" }}
+                              aria-hidden="true"
+                            >
+                              {catMeta.icon}
+                            </span>
+                            <span>{catMeta.label}</span>
+                          </span>
+
+                          <span
+                            className={`inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm ${
+                              shop.isOpen
+                                ? 'bg-light-secondary-container/50 text-light-primary'
+                                : 'bg-light-error-container text-light-on-error-container'
+                            }`}
+                          >
+                            {shop.isOpen ? 'OPEN' : 'CLOSED'}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col gap-gutter-xs">
+                          <h3 className="font-title text-title-md text-light-on-surface">{shop.name}</h3>
+                          <span className="font-label text-label-md text-light-primary truncate">
+                            cityclove.com/shop/{shop.slug}
+                          </span>
+                          <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
+                            {shop.about}
+                          </p>
+                        </div>
+                      </div>
+
+                      <footer className="pt-gutter-sm border-t border-light-outline-variant/40 flex items-center justify-between gap-gutter-sm">
+                        <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface tabular-nums">
+                          <span
+                            className="material-symbols-outlined text-title-sm text-light-primary"
+                            style={{ fontVariationSettings: "'FILL' 1" }}
+                            aria-hidden="true"
+                          >
+                            star
+                          </span>
+                          {shop.ratingAverage || 'New'} ({shop.ratingCount || 0})
+                        </span>
+
+                        <div className="flex items-center gap-gutter-sm">
+                          {isMe && (
+                            <button
+                              type="button"
+                              onClick={() => toggleShopOpenMutation.mutate({ slug: shop.slug, isOpen: !shop.isOpen })}
+                              className="inline-flex items-center justify-center min-h-[36px] px-gutter-12 rounded-full bg-light-surface-container-low border border-light-outline-variant/70 text-light-on-surface font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:bg-light-surface-container-high active:scale-95"
+                            >
+                              {shop.isOpen ? 'Close' : 'Reopen'}
+                            </button>
+                          )}
+
                           <button
                             type="button"
-                            onClick={() => toggleShopOpenMutation.mutate({ slug: shop.slug, isOpen: !shop.isOpen })}
-                            className="px-2.5 py-1 rounded-lg bg-surface border border-outline-variant text-[11px] font-semibold hover:bg-surface-variant"
+                            onClick={() => navigate(`/shop/${shop.slug}`)}
+                            className="inline-flex items-center justify-center min-h-[36px] px-gutter-12 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-95"
                           >
-                            {shop.isOpen ? 'Close' : 'Reopen'}
+                            Open Shop
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/shop/${shop.slug}`)}
-                          className="px-3 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90"
-                        >
-                          Open Shop
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* 5 Category Register & Open Shop Buttons (Only expanded when user has 0 shops or clicks "Open New Shop") */}
-          {isMe && profile.isSeller && (showShopCreator || userShops.length === 0) && (
-            <div className="bg-surface-container-low rounded-xl p-3 border border-outline-variant/30">
-              <p className="text-xs font-bold text-on-surface-variant mb-2">
-                Register & Open a Shop (choose type):
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SHOP_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setShopModalCategory(cat.id)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest text-on-surface border border-outline-variant/60 hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">{cat.icon}</span>
-                    <span>+ {cat.label}</span>
-                  </button>
-                ))}
+                        </div>
+                      </footer>
+                    </article>
+                  );
+                })}
               </div>
-            </div>
-          )}
+            )}
 
-          {userShops.length === 0 && !isMe && (
-            <p className="text-xs text-on-surface-variant py-2">No shops listed yet.</p>
-          )}
-        </div>
+            {/* 5 Category Register & Open Shop Buttons (Only expanded when user has 0 shops or clicks "Open New Shop") */}
+            {isMe && profile.isSeller && (showShopCreator || userShops.length === 0) && (
+              <div className="p-gutter-12 rounded-md bg-light-surface-container-lowest border border-light-outline-variant/60 flex flex-col gap-gutter-sm">
+                <p className="font-label text-label-md text-light-on-surface-variant">
+                  Register &amp; Open a Shop (choose type):
+                </p>
+                <div className="flex flex-wrap gap-gutter-sm">
+                  {SHOP_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setShopModalCategory(cat.id)}
+                      className="inline-flex items-center gap-gutter-xs min-h-[36px] px-gutter-12 rounded-full bg-light-surface-container-low border border-light-outline-variant/70 text-light-on-surface font-label text-label-md hover:border-light-primary hover:text-light-primary active:scale-95 transition"
+                    >
+                      <span className="material-symbols-outlined text-title-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
+                        {cat.icon}
+                      </span>
+                      <span>+ {cat.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {userShops.length === 0 && !isMe && (
+              <p className="font-body text-body-sm text-light-on-surface-variant py-1">No shops listed yet.</p>
+            )}
+          </div>
+        </section>
       )}
 
-      {/* Tabs */}
-      <div className="flex border-b border-outline-variant/40 mb-4 px-2">
-        {['posts', 'media', 'liked'].map(tab => {
-          if (tab === 'liked' && !isMe) return null; // Only show liked tab to self
-          return (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-4 text-sm font-bold capitalize relative transition-colors ${
-                activeTab === tab ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              {tab}
-              {activeTab === tab && (
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-accent-blue rounded-t-full" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Profile Content Tabs: Posts / Media / Liked */}
+      <section aria-label="Profile activity">
+        <div
+          role="tablist"
+          aria-label="Profile sections"
+          className={`grid ${isMe ? 'grid-cols-3' : 'grid-cols-2'} border-y border-light-outline-variant/60`}
+        >
+          {['posts', 'media', 'liked'].map((tab) => {
+            if (tab === 'liked' && !isMe) return null;
+            const isSelected = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                role="tab"
+                aria-selected={isSelected}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`min-h-[44px] flex items-center justify-center border-b-2 font-label text-label-lg capitalize transition duration-tab-switch ease-tab-switch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+                  isSelected
+                    ? 'border-light-primary text-light-primary'
+                    : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                {tab}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Feed */}
-      <div className="mt-4">
-        {isPostsLoading ? (
-          <div className="space-y-4">
-            {[...Array(3)].map((_, i) => <div key={i} className="skeleton h-48 w-full" />)}
-          </div>
-        ) : postsData?.data?.length === 0 ? (
-          <div className="text-center py-16">
-            <h3 className="text-lg font-bold text-on-surface mb-2">No {activeTab} yet</h3>
-            <p className="text-sm text-on-surface-variant">When {isMe ? 'you' : `@${profile.username}`} {activeTab === 'posts' ? 'post' : activeTab === 'liked' ? 'like' : 'upload'} something, it will show up here.</p>
-          </div>
-        ) : (
-          <div className="space-y-0">
-            {postsData?.data?.map(post => (
-              <PostCard key={post._id} post={post} />
-            ))}
-          </div>
-        )}
-      </div>
+        {/* Tab Content */}
+        <div>
+          {isPostsLoading ? (
+            <div className="divide-y divide-light-outline-variant/60">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="px-gutter-md py-gutter-md animate-pulse flex flex-col gap-gutter-sm">
+                  <div className="h-4 w-36 rounded bg-light-surface-container-low" />
+                  <div className="h-16 w-full rounded bg-light-surface-container-low" />
+                </div>
+              ))}
+            </div>
+          ) : postsData?.data?.length === 0 ? (
+            <div className="px-gutter-md py-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
+              <span
+                className={`inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low ${
+                  activeTab === 'liked' ? 'text-light-error' : 'text-light-primary'
+                }`}
+              >
+                <span
+                  className="material-symbols-outlined text-headline-md"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                  aria-hidden="true"
+                >
+                  {activeTab === 'media' ? 'photo_library' : activeTab === 'liked' ? 'favorite' : 'edit_note'}
+                </span>
+              </span>
+              <div className="flex flex-col gap-gutter-xs">
+                <h3 className="font-title text-title-md text-light-on-surface">
+                  {activeTab === 'media'
+                    ? 'No photos shared yet'
+                    : activeTab === 'liked'
+                    ? 'Liked neighborhood posts'
+                    : `Share your first ${profile.city || 'Indore'} update`}
+                </h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant max-w-xs">
+                  {activeTab === 'media'
+                    ? `Photos posted from ${profile.defaultArea || profile.city || 'your city'} will be collected here.`
+                    : activeTab === 'liked'
+                    ? `Posts you heart across the ${profile.city || 'Indore'} feed will be saved here.`
+                    : `Your neighborhood posts and ${profile.defaultArea || profile.city || 'city'} updates will appear here.`}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {postsData?.data?.map((post) => (
+                <PostCard key={post._id} post={post} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Follow List Modal */}
       {followModal && profile && (

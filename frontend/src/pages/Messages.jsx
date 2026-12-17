@@ -18,6 +18,7 @@ const Messages = () => {
   const [activeConversation, setActiveConversation] = useState(null);
   const [messageText, setMessageText] = useState('');
   const [filterTab, setFilterTab] = useState('all'); // 'all' | 'direct' | 'business'
+  const [inboxSearch, setInboxSearch] = useState('');
   const [isNewChatModalOpen, setIsNewChatModalOpen] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -166,340 +167,431 @@ const Messages = () => {
 
   // Filter conversations
   const filteredConversations = conversations.filter((c) => {
-    if (filterTab === 'business') return c.isBusinessEnquiry;
-    if (filterTab === 'direct') return !c.isBusinessEnquiry;
+    if (filterTab === 'business' && !c.isBusinessEnquiry) return false;
+    if (filterTab === 'direct' && c.isBusinessEnquiry) return false;
+    if (inboxSearch.trim()) {
+      const q = inboxSearch.toLowerCase();
+      const name = (c.partner?.displayName || c.partner?.username || '').toLowerCase();
+      const shop = (c.shopName || c.shopSlug || '').toLowerCase();
+      const msg = (c.lastMessage?.content || '').toLowerCase();
+      return name.includes(q) || shop.includes(q) || msg.includes(q);
+    }
     return true;
   });
 
   const businessCount = conversations.filter((c) => c.isBusinessEnquiry).length;
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-2 md:px-0 py-2 sm:py-4">
-      {/* Container Card */}
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm overflow-hidden h-[calc(100vh-140px)] min-h-[500px] flex">
-        
-        {/* LEFT PANEL: Conversation List */}
-        <aside
-          className={`w-full md:w-80 lg:w-96 border-r border-outline-variant/30 flex flex-col bg-surface-container-lowest shrink-0 ${
-            activePartnerId ? 'hidden md:flex' : 'flex'
-          }`}
-        >
-          {/* Top Bar */}
-          <div className="p-3.5 border-b border-outline-variant/30 flex items-center justify-between">
-            <div>
-              <h1 className="text-base font-bold text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary">chat</span>
-                <span>Inbox & Chats</span>
-              </h1>
-              <p className="text-[11px] text-on-surface-variant">Direct messages and store inquiries</p>
+    <div className="w-full h-[calc(100vh-146px)] md:h-[calc(100vh-62px)] flex flex-col md:flex-row bg-light-surface-container-lowest overflow-hidden">
+      {/* LEFT PANEL: Cardless Conversation List */}
+      <aside
+        className={`w-full md:w-[320px] lg:w-[340px] md:border-r md:border-light-outline-variant/60 flex flex-col bg-light-surface-container-lowest shrink-0 h-full ${
+          activePartnerId ? 'hidden md:flex' : 'flex'
+        }`}
+      >
+        {/* Inbox Title, Compose & Filter Controls */}
+        <section className="px-gutter-md pt-gutter-md pb-gutter-12 border-b border-light-outline-variant/60 flex flex-col gap-gutter-12 shrink-0">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <div className="flex flex-col min-w-0">
+              <h1 className="font-headline text-headline-md text-light-on-surface truncate">Inbox &amp; Chats</h1>
+              <p className="font-label text-label-md text-light-on-surface-variant truncate">
+                Direct messages and store inquiries
+              </p>
             </div>
+
             <button
               type="button"
               onClick={() => setIsNewChatModalOpen(true)}
-              className="px-2.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90 flex items-center gap-1"
-              title="Start New Chat"
+              aria-label="Start a new chat"
+              title="Start a new chat"
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full bg-light-primary text-light-on-primary transition duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary shrink-0"
             >
-              <span className="material-symbols-outlined text-sm">edit_square</span>
-              <span className="hidden sm:inline">New</span>
+              <span
+                className="material-symbols-outlined text-title-lg"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+                aria-hidden="true"
+              >
+                edit_square
+              </span>
             </button>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="flex border-b border-outline-variant/20 bg-surface-container-low/50 px-2 pt-1.5 gap-1">
+          {/* Inline Search */}
+          <div className="relative flex items-center">
+            <span
+              className="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-gutter-12 pointer-events-none"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+              aria-hidden="true"
+            >
+              search
+            </span>
+            <label htmlFor="inbox-search" className="sr-only">
+              Search messages or stores
+            </label>
+            <input
+              id="inbox-search"
+              type="search"
+              value={inboxSearch}
+              onChange={(e) => setInboxSearch(e.target.value)}
+              placeholder="Search neighbors or storefronts..."
+              className="w-full min-h-[44px] pl-10 pr-gutter-md rounded-full bg-light-surface-container-low border border-light-outline-variant/40 font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+            />
+          </div>
+
+          {/* Filter Tabs: All / Direct / Enquiries */}
+          <div
+            role="tablist"
+            aria-label="Message filters"
+            className="grid grid-cols-3 p-gutter-xs rounded-full bg-light-surface-container-low gap-gutter-xs"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={filterTab === 'all'}
               onClick={() => setFilterTab('all')}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+              className={`min-h-[36px] px-gutter-sm rounded-full font-label text-label-md transition duration-tab-switch ease-tab-switch active:scale-95 ${
                 filterTab === 'all'
-                  ? 'bg-surface-container-lowest text-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
               }`}
             >
               All (<span className="tabular-nums">{conversations.length}</span>)
             </button>
+
             <button
               type="button"
+              role="tab"
+              aria-selected={filterTab === 'direct'}
               onClick={() => setFilterTab('direct')}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+              className={`min-h-[36px] px-gutter-sm rounded-full font-label text-label-md transition duration-tab-switch ease-tab-switch active:scale-95 ${
                 filterTab === 'direct'
-                  ? 'bg-surface-container-lowest text-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
               }`}
             >
               Direct
             </button>
+
             <button
               type="button"
+              role="tab"
+              aria-selected={filterTab === 'business'}
               onClick={() => setFilterTab('business')}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1 ${
+              className={`inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-sm rounded-full font-label text-label-md transition duration-tab-switch ease-tab-switch active:scale-95 ${
                 filterTab === 'business'
-                  ? 'bg-surface-container-lowest text-amber-700 shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[14px]">storefront</span>
+              <span
+                className="material-symbols-outlined text-title-sm"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+                aria-hidden="true"
+              >
+                storefront
+              </span>
               <span>Enquiries</span>
-              {businessCount > 0 && (
-                <span className="px-1.5 py-0.2 bg-amber-600 text-white rounded-md text-[10px] tabular-nums">
-                  {businessCount}
-                </span>
+              {businessCount > 0 && filterTab !== 'business' && (
+                <span className="text-[10px] font-bold tabular-nums opacity-80">({businessCount})</span>
               )}
             </button>
           </div>
+        </section>
 
-          {/* Conversation List Scroll */}
-          <div className="flex-1 overflow-y-auto divide-y divide-outline-variant/15">
-            {isConvsLoading ? (
-              <div className="p-6 text-center text-xs text-on-surface-variant">Loading conversations...</div>
-            ) : filteredConversations.length === 0 ? (
-              <div className="p-8 text-center text-xs text-on-surface-variant space-y-2">
-                <span className="material-symbols-outlined text-3xl text-on-surface-variant/60">inbox</span>
-                <div className="font-semibold text-on-surface">No conversations yet</div>
-                <p>Start a new chat or send an enquiry from any store page.</p>
-              </div>
-            ) : (
-              filteredConversations.map((conv) => {
-                const isSelected =
-                  String(conv.partner?._id) === String(activePartnerId) &&
-                  (activeShopSlug ? conv.shopSlug === activeShopSlug : true);
+        {/* Conversation List Scroll */}
+        <section aria-label="Conversations" className="flex-1 overflow-y-auto flex flex-col">
+          {isConvsLoading ? (
+            <div className="p-gutter-lg text-center font-label text-label-md text-light-on-surface-variant">
+              Loading conversations...
+            </div>
+          ) : filteredConversations.length === 0 ? (
+            <div className="p-gutter-lg text-center flex flex-col items-center gap-gutter-sm">
+              <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-low text-light-primary">
+                <span className="material-symbols-outlined text-headline-md" style={{ fontVariationSettings: "'FILL' 1" }}>
+                  inbox
+                </span>
+              </span>
+              <div className="font-title text-title-md text-light-on-surface">No conversations yet</div>
+              <p className="font-body text-body-sm text-light-on-surface-variant max-w-xs">
+                Start a new chat or send an enquiry from any store page.
+              </p>
+            </div>
+          ) : (
+            filteredConversations.map((conv) => {
+              const isSelected =
+                String(conv.partner?._id) === String(activePartnerId) &&
+                (activeShopSlug ? conv.shopSlug === activeShopSlug : true);
+              const hasUnread = conv.unreadCount > 0;
 
-                return (
-                  <button
-                    key={conv.id}
-                    type="button"
-                    onClick={() => {
-                      setActivePartnerId(conv.partner?._id);
-                      setActiveShopSlug(conv.shopSlug || null);
-                      setActiveConversation(conv);
-                      setSearchParams({ user: conv.partner?._id, ...(conv.shopSlug ? { shop: conv.shopSlug } : {}) });
-                    }}
-                    className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 hover:bg-surface-container-low ${
-                      isSelected ? 'bg-primary/5 border-l-4 border-primary' : ''
-                    }`}
-                  >
-                    <div className="relative shrink-0">
-                      <img
-                        src={conv.partner?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'}
-                        alt={conv.partner?.username}
-                        className="w-11 h-11 rounded-full object-cover border border-outline-variant/40"
-                      />
-                      {conv.partner?.isSeller && (
-                        <span className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-md p-0.5 flex items-center justify-center shadow-sm" title="Verified Seller">
-                          <span className="material-symbols-outlined text-[11px]">storefront</span>
+              return (
+                <button
+                  key={conv.id}
+                  type="button"
+                  onClick={() => {
+                    setActivePartnerId(conv.partner?._id);
+                    setActiveShopSlug(conv.shopSlug || null);
+                    setActiveConversation(conv);
+                    setSearchParams({ user: conv.partner?._id, ...(conv.shopSlug ? { shop: conv.shopSlug } : {}) });
+                  }}
+                  className={`w-full text-left px-gutter-md py-gutter-12 border-b border-light-outline-variant/50 flex items-center gap-gutter-12 transition duration-tap-feedback ease-tap-feedback hover:bg-light-surface-container-low active:scale-[0.99] ${
+                    isSelected
+                      ? 'bg-light-secondary-container/30 border-l-4 border-l-light-primary'
+                      : hasUnread
+                      ? 'bg-light-secondary-container/20'
+                      : ''
+                  }`}
+                >
+                  <div className="relative shrink-0">
+                    <img
+                      src={conv.partner?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'}
+                      alt={conv.partner?.username}
+                      className={`w-12 h-12 rounded-full object-cover ${
+                        hasUnread
+                          ? 'ring-2 ring-light-primary/30'
+                          : 'border border-light-outline-variant/60'
+                      }`}
+                    />
+                    {conv.partner?.isSeller && (
+                      <span
+                        className="absolute -bottom-gutter-xs -right-gutter-xs inline-flex items-center justify-center w-5 h-5 rounded-full bg-light-primary text-light-on-primary ring-2 ring-light-surface-container-lowest"
+                        title="Verified Seller"
+                      >
+                        <span
+                          className="material-symbols-outlined text-label-sm"
+                          style={{ fontVariationSettings: "'FILL' 1" }}
+                          aria-hidden="true"
+                        >
+                          storefront
                         </span>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1 mb-0.5">
-                        <span className="text-xs font-bold text-on-surface truncate">
-                          {conv.partner?.displayName || conv.partner?.username}
-                        </span>
-                        <span className="text-[10px] text-on-surface-variant shrink-0">
-                          {formatRelativeTime(conv.updatedAt)}
-                        </span>
-                      </div>
-
-                      {/* Business Enquiry Tag Badge */}
-                      {conv.isBusinessEnquiry && (
-                        <div className="mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-800 border border-amber-500/30">
-                          <span className="material-symbols-outlined text-[12px]">sell</span>
-                          <span>Business Enquiry</span>
-                          {conv.shopName && <span className="truncate max-w-[120px]">· {conv.shopName}</span>}
-                        </div>
-                      )}
-
-                      <p className="text-xs text-on-surface-variant truncate">
-                        {conv.lastMessage?.content || 'No messages'}
-                      </p>
-                    </div>
-
-                    {conv.unreadCount > 0 && (
-                      <span className="shrink-0 bg-primary text-on-primary rounded-full px-1.5 py-0.5 text-[10px] font-bold">
-                        {conv.unreadCount}
                       </span>
                     )}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </aside>
-
-        {/* RIGHT PANEL: Active Chat Thread */}
-        <section
-          className={`flex-1 flex flex-col bg-surface ${
-            !activePartnerId ? 'hidden md:flex' : 'flex'
-          }`}
-        >
-          {activePartnerId ? (
-            <>
-              {/* Chat Header */}
-              <div className="p-3 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActivePartnerId(null);
-                      setActiveShopSlug(null);
-                      setSearchParams({});
-                    }}
-                    className="md:hidden p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant"
-                  >
-                    <span className="material-symbols-outlined text-lg">arrow_back</span>
-                  </button>
-
-                  <img
-                    src={currentPartner?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'}
-                    alt={currentPartner?.username}
-                    className="w-10 h-10 rounded-full object-cover border border-outline-variant/40"
-                  />
-
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-on-surface">
-                        {currentPartner?.displayName || currentPartner?.username || 'User'}
-                      </span>
-                      {currentPartner?.username && (
-                        <Link
-                          to={`/profile/${currentPartner.username}`}
-                          className="text-[11px] text-primary hover:underline"
-                        >
-                          @{currentPartner.username}
-                        </Link>
-                      )}
-                    </div>
-                    <div className="text-[11px] text-on-surface-variant flex items-center gap-2">
-                      <span>{currentPartner?.city || 'Indore'}</span>
-                      {currentPartner?.isSeller && (
-                        <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700">
-                          Seller
-                        </span>
-                      )}
-                    </div>
                   </div>
-                </div>
 
-                {/* Business Enquiry Context Link */}
-                {activeConversation?.isBusinessEnquiry && activeConversation?.shopSlug && (
-                  <Link
-                    to={`/shop/${activeConversation.shopSlug}`}
-                    className="px-3 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 border border-amber-500/30 flex items-center gap-1"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">storefront</span>
-                    <span>View Store</span>
-                  </Link>
-                )}
-              </div>
-
-              {/* Business Enquiry Banner */}
-              {activeConversation?.isBusinessEnquiry && (
-                <div className="px-4 py-2 bg-amber-50 border-b border-amber-200/60 text-xs text-amber-900 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[15px]">sell</span>
-                    <span className="font-bold">Business Enquiry</span>
-                    <span>regarding <strong>{activeConversation.shopName || 'Store'}</strong></span>
-                  </div>
-                  <Link
-                    to={`/shop/${activeConversation.shopSlug}`}
-                    className="text-[11px] font-bold text-amber-800 underline hover:opacity-80"
-                  >
-                    cityclove.com/shop/{activeConversation.shopSlug}
-                  </Link>
-                </div>
-              )}
-
-              {/* Messages Thread */}
-              <div
-                ref={scrollRef}
-                className="flex-1 overflow-y-auto p-4 space-y-3 bg-surface-container-lowest/40"
-              >
-                {isThreadLoading ? (
-                  <div className="text-center py-10 text-xs text-on-surface-variant">Loading messages...</div>
-                ) : messages.length === 0 ? (
-                  <div className="text-center py-12 text-xs text-on-surface-variant space-y-1">
-                    <p className="font-bold text-on-surface">No messages yet.</p>
-                    <p>Send a message below to start the conversation!</p>
-                  </div>
-                ) : (
-                  messages.map((msg) => {
-                    const isMe = String(msg.author?._id || msg.author) === String(user?._id);
-
-                    return (
-                      <div
-                        key={msg._id}
-                        className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                      >
-                        <div
-                          className={`max-w-[78%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${
-                            isMe
-                              ? 'bg-primary text-on-primary rounded-br-none'
-                              : 'bg-surface-container-high text-on-surface rounded-bl-none border border-outline-variant/30'
-                          }`}
-                        >
-                          {msg.content}
-                        </div>
-                        <span className="text-[10px] text-on-surface-variant px-1 mt-0.5">
-                          {formatRelativeTime(msg.createdAt)}
-                        </span>
+                  <div className="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <div className="flex items-center gap-gutter-xs min-w-0">
+                        <h2 className="font-title text-title-md text-light-on-surface truncate">
+                          {conv.partner?.displayName || conv.partner?.username}
+                        </h2>
+                        {conv.isBusinessEnquiry && (
+                          <span className="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-secondary-container/80 text-light-on-secondary-container font-label text-label-sm shrink-0 max-w-[110px] truncate">
+                            {conv.shopName || conv.shopSlug || 'Enquiry'}
+                          </span>
+                        )}
                       </div>
-                    );
-                  })
-                )}
-              </div>
+                      <span
+                        className={`font-label text-label-md tabular-nums shrink-0 ${
+                          hasUnread ? 'text-light-primary' : 'text-light-on-surface-variant'
+                        }`}
+                      >
+                        {formatRelativeTime(conv.updatedAt)}
+                      </span>
+                    </div>
 
-              {/* Message Input Bar */}
-              <form
-                onSubmit={handleSendMessage}
-                className="p-3 border-t border-outline-variant/30 bg-surface-container-lowest flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
-                  placeholder={
-                    activeConversation?.isBusinessEnquiry
-                      ? `Reply to business enquiry regarding ${activeConversation.shopName}...`
-                      : 'Type a message...'
-                  }
-                  className="flex-1 rounded-xl border border-outline-variant bg-surface px-3.5 py-2.5 text-xs text-on-surface outline-none focus:border-primary"
-                />
-                <button
-                  type="submit"
-                  disabled={!messageText.trim() || sendMutation.isPending}
-                  className="px-5 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-90 disabled:opacity-50 flex items-center gap-1 shadow-sm"
-                >
-                  <span>Send</span>
-                  <span className="material-symbols-outlined text-sm">send</span>
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                        {conv.lastMessage?.content || 'No messages'}
+                      </p>
+                      {hasUnread && (
+                        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums shrink-0">
+                          {conv.unreadCount}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </button>
-              </form>
-            </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-on-surface-variant">
-              <span className="material-symbols-outlined text-5xl mb-3 text-on-surface-variant/50">forum</span>
-              <h2 className="text-base font-bold text-on-surface mb-1">Select a Conversation</h2>
-              <p className="text-xs max-w-sm mb-4">
-                Choose a chat from the left or click "New" to start a direct message with another citizen or store.
-              </p>
-              <button
-                type="button"
-                onClick={() => setIsNewChatModalOpen(true)}
-                className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90"
-              >
-                Start a New Chat
-              </button>
-            </div>
+              );
+            })
           )}
         </section>
-      </div>
+      </aside>
+
+      {/* RIGHT PANEL: Active Chat Thread */}
+      <section
+        className={`flex-1 flex flex-col bg-light-surface-container-lowest h-full min-w-0 ${
+          !activePartnerId ? 'hidden md:flex' : 'flex'
+        }`}
+      >
+        {activePartnerId ? (
+          <>
+            {/* Chat Header */}
+            <div className="px-gutter-md py-gutter-12 border-b border-light-outline-variant/60 flex items-center justify-between bg-light-surface-container-lowest">
+              <div className="flex items-center gap-gutter-sm min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActivePartnerId(null);
+                    setActiveShopSlug(null);
+                    setSearchParams({});
+                  }}
+                  className="md:hidden inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant"
+                >
+                  <span className="material-symbols-outlined text-title-lg">arrow_back</span>
+                </button>
+
+                <img
+                  src={currentPartner?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'}
+                  alt={currentPartner?.username}
+                  className="w-10 h-10 rounded-full object-cover border border-light-outline-variant/60 shrink-0"
+                />
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-title text-title-sm text-light-on-surface truncate">
+                      {currentPartner?.displayName || currentPartner?.username || 'User'}
+                    </span>
+                    {currentPartner?.username && (
+                      <Link
+                        to={`/profile/${currentPartner.username}`}
+                        className="font-label text-label-sm text-light-primary hover:underline shrink-0"
+                      >
+                        @{currentPartner.username}
+                      </Link>
+                    )}
+                  </div>
+                  <div className="font-label text-label-sm text-light-on-surface-variant flex items-center gap-2">
+                    <span>{currentPartner?.city || 'Indore'}</span>
+                    {currentPartner?.isSeller && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-light-secondary-container/70 text-light-on-secondary-container">
+                        Seller
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {activeConversation?.isBusinessEnquiry && activeConversation?.shopSlug && (
+                <Link
+                  to={`/shop/${activeConversation.shopSlug}`}
+                  className="inline-flex items-center gap-1 px-gutter-12 min-h-[36px] rounded-full text-label-md font-label bg-light-secondary-container/70 text-light-on-secondary-container hover:opacity-90 shrink-0"
+                >
+                  <span className="material-symbols-outlined text-title-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
+                    storefront
+                  </span>
+                  <span>View Store</span>
+                </Link>
+              )}
+            </div>
+
+            {/* Business Enquiry Banner */}
+            {activeConversation?.isBusinessEnquiry && (
+              <div className="px-gutter-md py-gutter-sm bg-light-secondary-container/25 border-b border-light-outline-variant/50 text-xs text-light-on-surface flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="material-symbols-outlined text-title-sm text-light-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
+                    storefront
+                  </span>
+                  <span className="font-label font-semibold">Store Enquiry:</span>
+                  <strong className="truncate">{activeConversation.shopName || 'Store'}</strong>
+                </div>
+                <Link
+                  to={`/shop/${activeConversation.shopSlug}`}
+                  className="font-label text-label-sm text-light-primary underline hover:opacity-80 shrink-0"
+                >
+                  cityclove.com/shop/{activeConversation.shopSlug}
+                </Link>
+              </div>
+            )}
+
+            {/* Messages Thread */}
+            <div
+              ref={scrollRef}
+              className="flex-1 overflow-y-auto p-gutter-md space-y-3 bg-light-background/40"
+            >
+              {isThreadLoading ? (
+                <div className="text-center py-10 font-label text-label-md text-light-on-surface-variant">
+                  Loading messages...
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="text-center py-12 font-body text-body-sm text-light-on-surface-variant space-y-1">
+                  <p className="font-title text-title-sm text-light-on-surface">No messages yet.</p>
+                  <p>Send a message below to start the conversation!</p>
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const isMe = String(msg.author?._id || msg.author) === String(user?._id);
+
+                  return (
+                    <div
+                      key={msg._id}
+                      className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+                    >
+                      <div
+                        className={`max-w-[78%] px-gutter-md py-2.5 rounded-md font-body text-body-sm ${
+                          isMe
+                            ? 'bg-light-primary text-light-on-primary rounded-br-xs'
+                            : 'bg-light-surface-container-lowest text-light-on-surface rounded-bl-xs border border-light-outline-variant/60'
+                        }`}
+                      >
+                        {msg.content}
+                      </div>
+                      <span className="font-label text-[10px] text-light-on-surface-variant px-1 mt-0.5 tabular-nums">
+                        {formatRelativeTime(msg.createdAt)}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Message Input Bar */}
+            <form
+              onSubmit={handleSendMessage}
+              className="p-gutter-12 border-t border-light-outline-variant/60 bg-light-surface-container-lowest flex items-center gap-gutter-sm"
+            >
+              <input
+                type="text"
+                value={messageText}
+                onChange={(e) => setMessageText(e.target.value)}
+                placeholder={
+                  activeConversation?.isBusinessEnquiry
+                    ? `Reply regarding ${activeConversation.shopName}...`
+                    : 'Type a message...'
+                }
+                className="flex-1 min-h-[44px] rounded-full border border-light-outline-variant/60 bg-light-surface-container-low px-gutter-md font-body text-body-sm text-light-on-surface placeholder:text-light-outline outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+              />
+              <button
+                type="submit"
+                disabled={!messageText.trim() || sendMutation.isPending}
+                className="min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 disabled:opacity-50 inline-flex items-center gap-1.5 active:scale-95 transition"
+              >
+                <span>Send</span>
+                <span className="material-symbols-outlined text-title-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
+                  send
+                </span>
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center p-gutter-lg text-center text-light-on-surface-variant gap-gutter-sm">
+            <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-surface-container-low text-light-primary">
+              <span className="material-symbols-outlined text-headline-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
+                forum
+              </span>
+            </span>
+            <h2 className="font-title text-title-md text-light-on-surface">Select a Conversation</h2>
+            <p className="font-body text-body-sm max-w-sm mb-2">
+              Choose a chat from the left or start a direct message with another citizen or store.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsNewChatModalOpen(true)}
+              className="min-h-[42px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 active:scale-95 transition"
+            >
+              Start a New Chat
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* NEW CHAT MODAL */}
       {isNewChatModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-5 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
-              <h3 className="text-base font-bold text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary">mail</span>
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-lg p-5 max-w-md w-full shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-light-outline-variant/40 pb-3">
+              <h3 className="font-title text-title-md text-light-on-surface flex items-center gap-2">
+                <span className="material-symbols-outlined text-title-lg text-light-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
+                  mail
+                </span>
                 <span>New Message</span>
               </h3>
               <button
@@ -509,29 +601,29 @@ const Messages = () => {
                   setUserSearchQuery('');
                   setSearchResults([]);
                 }}
-                className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center"
+                className="p-1.5 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined text-title-md">close</span>
               </button>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-on-surface-variant">Search Citizen or Seller</label>
+            <div className="space-y-1.5">
+              <label className="font-label text-label-md text-light-on-surface-variant">Search Citizen or Seller</label>
               <input
                 type="text"
                 value={userSearchQuery}
                 onChange={(e) => setUserSearchQuery(e.target.value)}
                 placeholder="Search by username or name..."
-                className="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs text-on-surface outline-none focus:border-primary"
+                className="w-full min-h-[42px] rounded-full border border-light-outline-variant/60 bg-light-surface-container-low px-gutter-md font-body text-body-sm text-light-on-surface outline-none focus:border-light-primary"
                 autoFocus
               />
             </div>
 
-            <div className="max-h-60 overflow-y-auto divide-y divide-outline-variant/15">
+            <div className="max-h-60 overflow-y-auto divide-y divide-light-outline-variant/30">
               {isSearching ? (
-                <div className="p-4 text-center text-xs text-on-surface-variant">Searching citizens...</div>
+                <div className="p-4 text-center font-label text-label-md text-light-on-surface-variant">Searching citizens...</div>
               ) : searchResults.length === 0 ? (
-                <div className="p-4 text-center text-xs text-on-surface-variant">
+                <div className="p-4 text-center font-body text-body-sm text-light-on-surface-variant">
                   {userSearchQuery.length >= 2 ? 'No citizens found matching search' : 'Type at least 2 characters to search'}
                 </div>
               ) : (
@@ -547,23 +639,23 @@ const Messages = () => {
                       setUserSearchQuery('');
                       setSearchResults([]);
                     }}
-                    className="w-full p-2.5 flex items-center gap-3 hover:bg-surface-container-low text-left rounded-xl transition-colors"
+                    className="w-full p-2.5 flex items-center gap-3 hover:bg-light-surface-container-low text-left rounded-md transition-colors"
                   >
                     <img
                       src={u.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'}
                       alt={u.username}
-                      className="w-9 h-9 rounded-full object-cover border border-outline-variant/40"
+                      className="w-9 h-9 rounded-full object-cover border border-light-outline-variant/60"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-on-surface truncate">
+                      <div className="font-title text-title-sm text-light-on-surface truncate">
                         {u.displayName || u.username}
                       </div>
-                      <div className="text-[11px] text-on-surface-variant truncate">
+                      <div className="font-label text-label-sm text-light-on-surface-variant truncate">
                         @{u.username} · {u.city}
                       </div>
                     </div>
                     {u.isSeller && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-light-secondary-container/70 text-light-on-secondary-container">
                         Seller
                       </span>
                     )}

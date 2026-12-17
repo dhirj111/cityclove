@@ -23,6 +23,20 @@ const SHOP_COLORS = {
   shop: '#ea580c',
 };
 
+const escapeHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const getFirstWords = (text = '', maxWords = 7) => {
+  const words = String(text).trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'New local update';
+  return words.length > maxWords ? `${words.slice(0, maxWords).join(' ')}…` : words.join(' ');
+};
+
 const CityMapFeed = () => {
   const { activeCity } = useUIStore();
   const navigate = useNavigate();
@@ -31,19 +45,17 @@ const CityMapFeed = () => {
   const mapRef = useRef(null);
   const baseLayerRef = useRef(null);
   const labelsLayerRef = useRef(null);
-  const beltLayerRef = useRef(null);
-  const imcLayerRef = useRef(null);
   const wardsLayerRef = useRef(null);
+  const activeWardLayerRef = useRef(null);
   const wardLabelsLayerRef = useRef(null);
   const postsLayerRef = useRef(null);
+  const spotlightLayerRef = useRef(null);
   const shopsLayerRef = useRef(null);
 
   const [mapReady, setMapReady] = useState(false);
   const [mapStyle, setMapStyle] = useState('satellite'); // 'satellite' | 'street'
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showWards, setShowWards] = useState(true);
-  const [showNagarNigam, setShowNagarNigam] = useState(true);
-  const [show25km, setShow25km] = useState(true);
   const [showPosts, setShowPosts] = useState(true);
   const [showShops, setShowShops] = useState(true);
   const [zoomLevel, setZoomLevel] = useState(12);
@@ -96,7 +108,6 @@ const CityMapFeed = () => {
       preferCanvas: true,
     });
 
-    L.control.zoom({ position: 'topright' }).addTo(map);
     L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
 
     const satBase = L.tileLayer(
@@ -121,11 +132,10 @@ const CityMapFeed = () => {
     baseLayerRef.current = satBase;
     labelsLayerRef.current = satLabels;
 
-    beltLayerRef.current = L.layerGroup().addTo(map);
-    imcLayerRef.current = L.layerGroup().addTo(map);
     wardsLayerRef.current = L.layerGroup().addTo(map);
     wardLabelsLayerRef.current = L.layerGroup();
     postsLayerRef.current = L.layerGroup().addTo(map);
+    spotlightLayerRef.current = L.layerGroup().addTo(map);
     shopsLayerRef.current = L.layerGroup().addTo(map);
 
     const handleZoom = () => {
@@ -195,65 +205,72 @@ const CityMapFeed = () => {
     const map = mapRef.current;
     if (!map || !mapReady || !layers) return;
 
-    beltLayerRef.current?.clearLayers();
-    imcLayerRef.current?.clearLayers();
     wardsLayerRef.current?.clearLayers();
     wardLabelsLayerRef.current?.clearLayers();
 
-    if (layers.metroRadius25km) {
-      L.geoJSON(layers.metroRadius25km, {
-        style: {
-          color: '#f59e0b',
-          weight: 2,
-          dashArray: '6, 4',
-          fillColor: '#f59e0b',
-          fillOpacity: 0.04,
-        },
-        interactive: false,
-      }).addTo(beltLayerRef.current);
-    }
-
-    if (layers.nagarNigam) {
-      L.geoJSON(layers.nagarNigam, {
-        style: {
-          color: '#06b6d4',
-          weight: 2.8,
-          opacity: 0.95,
-          fill: false,
-        },
-        interactive: false,
-      }).addTo(imcLayerRef.current);
-    }
-
     if (layers.wards) {
+      activeWardLayerRef.current = null;
+      const defaultWardStyle = {
+        color: 'transparent',
+        weight: 0,
+        opacity: 0,
+        fill: true,
+        fillColor: '#38bdf8',
+        fillOpacity: 0,
+      };
+      const highlightWardStyle = {
+        color: '#7dd3fc',
+        weight: 1.8,
+        opacity: 0.95,
+        fill: true,
+        fillColor: '#38bdf8',
+        fillOpacity: 0.28,
+      };
+
       L.geoJSON(layers.wards, {
-        style: {
-          color: '#93c5fd',
-          weight: 1.4,
-          opacity: 0.9,
-          fillColor: '#0066cc',
-          fillOpacity: 0.14,
-        },
+        style: defaultWardStyle,
         onEachFeature: (feature, layer) => {
           const props = feature.properties || {};
           layer.on('mouseover', () => {
-            layer.setStyle({
-              fillColor: '#38bdf8',
-              fillOpacity: 0.35,
-              weight: 2.2,
-            });
+            if (activeWardLayerRef.current !== layer) {
+              layer.setStyle(highlightWardStyle);
+            }
             setHoveredWard({
               wardNumber: props.wardNumber,
               wardName: props.wardName,
             });
           });
           layer.on('mouseout', () => {
-            layer.setStyle({
-              fillColor: '#0066cc',
-              fillOpacity: 0.14,
-              weight: 1.4,
-            });
-            setHoveredWard(null);
+            if (activeWardLayerRef.current !== layer) {
+              layer.setStyle(defaultWardStyle);
+            }
+            if (activeWardLayerRef.current) {
+              const activeProps = activeWardLayerRef.current.feature?.properties || {};
+              setHoveredWard({
+                wardNumber: activeProps.wardNumber,
+                wardName: activeProps.wardName,
+              });
+            } else {
+              setHoveredWard(null);
+            }
+          });
+          layer.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            if (activeWardLayerRef.current && activeWardLayerRef.current !== layer) {
+              activeWardLayerRef.current.setStyle(defaultWardStyle);
+            }
+            if (activeWardLayerRef.current === layer) {
+              layer.setStyle(defaultWardStyle);
+              activeWardLayerRef.current = null;
+              setHoveredWard(null);
+            } else {
+              layer.setStyle(highlightWardStyle);
+              activeWardLayerRef.current = layer;
+              setHoveredWard({
+                wardNumber: props.wardNumber,
+                wardName: props.wardName,
+              });
+            }
           });
 
           try {
@@ -287,13 +304,12 @@ const CityMapFeed = () => {
       if (!visible && map.hasLayer(group)) map.removeLayer(group);
     };
 
-    syncGroup(beltLayerRef.current, show25km);
-    syncGroup(imcLayerRef.current, showNagarNigam);
     syncGroup(wardsLayerRef.current, showWards);
     syncGroup(wardLabelsLayerRef.current, showWards && zoomLevel >= 12);
     syncGroup(postsLayerRef.current, showPosts);
+    syncGroup(spotlightLayerRef.current, showPosts);
     syncGroup(shopsLayerRef.current, showShops);
-  }, [mapReady, show25km, showNagarNigam, showWards, showPosts, showShops, zoomLevel]);
+  }, [mapReady, showWards, showPosts, showShops, zoomLevel]);
 
   // 6. Render GPS Post Pins
   useEffect(() => {
@@ -342,6 +358,112 @@ const CityMapFeed = () => {
       marker.addTo(postsLayerRef.current);
     });
   }, [mapReady, mapPosts]);
+
+  // 6b. Sequential Newest-to-Oldest 3D Glowing Post Pills (3 on screen, 9s each, memory friendly)
+  useEffect(() => {
+    const map = mapRef.current;
+    const spotlightGroup = spotlightLayerRef.current;
+    if (!map || !mapReady || !spotlightGroup) return;
+
+    spotlightGroup.clearLayers();
+    if (!showPosts) return;
+
+    const orderedPosts = [...mapPosts]
+      .filter((p) => Number.isFinite(Number(p.location?.lat)) && Number.isFinite(Number(p.location?.lng)))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+    if (orderedPosts.length === 0) return;
+
+    const maxVisible = Math.min(3, orderedPosts.length);
+    const activeMarkers = [];
+    let nextIdx = 0;
+
+    const mountSpotlight = (idx) => {
+      const post = orderedPosts[idx];
+      if (!post) return;
+
+      if (activeMarkers.length >= maxVisible) {
+        const oldestMarker = activeMarkers.shift();
+        if (oldestMarker) {
+          oldestMarker.unbindTooltip();
+          spotlightGroup.removeLayer(oldestMarker);
+        }
+      }
+
+      const lat = Number(post.location.lat);
+      const lng = Number(post.location.lng);
+      const creatorName = escapeHtml(
+        post.shop?.name || post.author?.displayName || post.author?.username || 'Citizen'
+      );
+      const snippet = escapeHtml(getFirstWords(post.content, 7));
+      const isBreaking = Boolean(post.isBreaking);
+
+      const pillMarker = L.circleMarker([lat, lng], {
+        radius: 9,
+        color: isBreaking ? '#fc7c78' : '#38bdf8',
+        weight: 2.5,
+        opacity: 0.95,
+        fillColor: isBreaking ? '#dc2626' : '#10B981',
+        fillOpacity: 0.45,
+      });
+
+      pillMarker.bindTooltip(
+        `<div class="cityclove-glow-pill-wrap">
+          <div class="cityclove-glow-pill ${isBreaking ? 'cityclove-glow-pill--breaking' : ''}">
+            <div class="cityclove-glow-pill__author">
+              <span class="cityclove-glow-pill__dot"></span>
+              <span>${creatorName}</span>
+            </div>
+            <div class="cityclove-glow-pill__text">${snippet}</div>
+          </div>
+          <div class="cityclove-glow-pill__pin ${isBreaking ? 'cityclove-glow-pill__pin--breaking' : ''}"></div>
+        </div>`,
+        {
+          permanent: true,
+          direction: 'top',
+          offset: [0, -8],
+          interactive: true,
+          className: 'cityclove-post-spotlight-tooltip',
+        }
+      );
+
+      pillMarker.on('click', () => {
+        setSelectedShop(null);
+        setSelectedPost(post);
+        map.flyTo([lat, lng], Math.max(map.getZoom(), 14), { duration: 0.5 });
+      });
+
+      pillMarker.addTo(spotlightGroup);
+      activeMarkers.push(pillMarker);
+    };
+
+    for (let i = 0; i < maxVisible; i += 1) {
+      mountSpotlight(nextIdx);
+      nextIdx = (nextIdx + 1) % orderedPosts.length;
+    }
+
+    if (orderedPosts.length <= maxVisible) {
+      return () => {
+        activeMarkers.forEach((m) => m.unbindTooltip());
+        activeMarkers.length = 0;
+        spotlightGroup.clearLayers();
+      };
+    }
+
+    // Step 1 slot every 3s => each of the 3 pills stays on screen for 9s (triple duration)
+    const intervalId = setInterval(() => {
+      if (document.hidden) return;
+      mountSpotlight(nextIdx);
+      nextIdx = (nextIdx + 1) % orderedPosts.length;
+    }, 3000);
+
+    return () => {
+      clearInterval(intervalId);
+      activeMarkers.forEach((m) => m.unbindTooltip());
+      activeMarkers.length = 0;
+      spotlightGroup.clearLayers();
+    };
+  }, [mapReady, mapPosts, showPosts]);
 
   // 7. Render Registered Seller Shop Pins (permanent labels only when zoomed in >= 13 so they don't stack)
   useEffect(() => {
@@ -432,6 +554,111 @@ const CityMapFeed = () => {
           padding: 2px 7px;
           border-radius: 6px;
         }
+        .cityclove-post-spotlight-tooltip {
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          padding: 0 !important;
+        }
+        .cityclove-post-spotlight-tooltip::before {
+          display: none !important;
+        }
+        @keyframes cityclovePillEnter {
+          0% {
+            opacity: 0;
+            transform: translateY(8px) scale(0.92);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+        .cityclove-glow-pill-wrap {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          animation: cityclovePillEnter 260ms cubic-bezier(0.2, 0, 0, 1) forwards;
+        }
+        .cityclove-glow-pill {
+          width: max-content;
+          max-width: 224px;
+          padding: 7px 12px;
+          border-radius: 14px;
+          background: linear-gradient(135deg, rgba(11, 29, 22, 0.88) 0%, rgba(0, 74, 52, 0.84) 55%, rgba(12, 74, 110, 0.82) 100%);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border-top: 1.5px solid rgba(110, 231, 183, 0.85);
+          border-left: 1px solid rgba(56, 189, 248, 0.65);
+          border-right: 1px solid rgba(16, 185, 129, 0.55);
+          border-bottom: 3px solid #10B981;
+          box-shadow:
+            0 5px 0 rgba(0, 66, 43, 0.88),
+            0 10px 22px rgba(0, 0, 0, 0.42),
+            0 0 18px rgba(56, 189, 248, 0.35),
+            inset 0 1px 0 rgba(255, 255, 255, 0.25);
+          color: #ffffff;
+          white-space: normal;
+          cursor: pointer;
+          transform: perspective(500px) rotateX(4deg);
+        }
+        .cityclove-glow-pill--breaking {
+          background: linear-gradient(135deg, rgba(45, 10, 14, 0.9) 0%, rgba(127, 29, 29, 0.86) 55%, rgba(146, 64, 14, 0.84) 100%);
+          border-top: 1.5px solid rgba(254, 202, 202, 0.85);
+          border-left: 1px solid rgba(251, 191, 36, 0.7);
+          border-right: 1px solid rgba(248, 113, 113, 0.6);
+          border-bottom: 3px solid #f59e0b;
+          box-shadow:
+            0 5px 0 rgba(127, 29, 29, 0.9),
+            0 10px 22px rgba(0, 0, 0, 0.45),
+            0 0 18px rgba(245, 158, 11, 0.42),
+            inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        }
+        .cityclove-glow-pill__pin {
+          width: 0;
+          height: 0;
+          margin-top: -1px;
+          border-left: 7px solid transparent;
+          border-right: 7px solid transparent;
+          border-top: 9px solid #10B981;
+          filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+        }
+        .cityclove-glow-pill__pin--breaking {
+          border-top-color: #f59e0b;
+        }
+        .cityclove-glow-pill__author {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 11px;
+          font-weight: 700;
+          color: #4EDEA3;
+          line-height: 1.2;
+          margin-bottom: 2px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .cityclove-glow-pill--breaking .cityclove-glow-pill__author {
+          color: #FFB3AF;
+        }
+        .cityclove-glow-pill__dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 9999px;
+          background: currentColor;
+          box-shadow: 0 0 6px currentColor;
+          flex-shrink: 0;
+        }
+        .cityclove-glow-pill__text {
+          font-size: 11px;
+          font-weight: 500;
+          line-height: 1.3;
+          color: rgba(255, 255, 255, 0.94);
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
         .leaflet-container {
           background: #e2e8f0;
           font-family: inherit;
@@ -480,47 +707,19 @@ const CityMapFeed = () => {
 
           {/* Clean Layer Selector Chips */}
           {activeCity === 'Indore' && (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowWards((v) => !v)}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
-                  showWards
-                    ? 'bg-primary-container text-on-primary-container border-primary/30'
-                    : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:text-on-surface'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-primary" />
-                <span>85 Wards</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowNagarNigam((v) => !v)}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
-                  showNagarNigam
-                    ? 'bg-primary-container text-on-primary-container border-primary/30'
-                    : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:text-on-surface'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-cyan-500" />
-                <span>Nagar Nigam</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => setShowWards((v) => !v)}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                showWards
+                  ? 'bg-primary-container text-on-primary-container border-primary/30'
+                  : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:text-on-surface'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-primary" />
+              <span>85 Wards</span>
+            </button>
           )}
-
-          <button
-            type="button"
-            onClick={() => setShow25km((v) => !v)}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
-              show25km
-                ? 'bg-primary-container text-on-primary-container border-primary/30'
-                : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:text-on-surface'
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
-            <span>25km Belt</span>
-          </button>
 
           <button
             type="button"
@@ -548,35 +747,76 @@ const CityMapFeed = () => {
             <span>Shops (<span className="tabular-nums">{mapShops.length}</span>)</span>
           </button>
         </div>
-
-        {/* Right: Recenter & Fullscreen */}
-        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-          <button
-            type="button"
-            onClick={handleRecenter}
-            className="px-2.5 py-1 rounded-md bg-surface-container-low hover:bg-surface-container border border-outline-variant/40 text-xs font-semibold text-on-surface flex items-center gap-1 transition-colors"
-            title="Recenter map"
-          >
-            <span className="material-symbols-outlined text-[15px] text-primary">my_location</span>
-            <span className="hidden sm:inline">Center</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((v) => !v)}
-            className="px-2.5 py-1 rounded-md bg-surface-container-low hover:bg-surface-container border border-outline-variant/40 text-xs font-semibold text-on-surface flex items-center gap-1 transition-colors"
-            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          >
-            <span className="material-symbols-outlined text-[15px]">
-              {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-            </span>
-            <span>{isFullscreen ? 'Exit' : 'Full'}</span>
-          </button>
-        </div>
       </div>
 
       {/* Map Canvas Container (Takes 100% of Remaining Space) */}
       <div className="relative flex-1 w-full min-h-0">
         <div ref={mapContainerRef} className="w-full h-full z-0" />
+
+        {/* Floating Map Controls on Map: Full Width / Exit, Zoom +/-, Focus */}
+        <div className="absolute top-3 right-3 z-[400] flex flex-col items-end gap-2">
+          {/* Full Width / Undo Full Width */}
+          <button
+            type="button"
+            onClick={() => setIsFullscreen((v) => !v)}
+            aria-label={isFullscreen ? 'Exit full width' : 'Full width map'}
+            title={isFullscreen ? 'Exit full width' : 'Full width map'}
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-full backdrop-blur-md border shadow-md font-label text-label-md transition duration-tap-feedback ease-tap-feedback active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+              isFullscreen
+                ? 'bg-light-primary text-light-on-primary border-light-primary'
+                : 'bg-light-surface-container-lowest/90 text-light-on-surface border-light-outline-variant/60 hover:bg-light-surface-container-low'
+            }`}
+          >
+            <span
+              className="material-symbols-outlined text-[18px]"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+              aria-hidden="true"
+            >
+              {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
+            </span>
+            <span>{isFullscreen ? 'Exit' : 'Full'}</span>
+          </button>
+
+          {/* Zoom + / - Stack */}
+          <div className="flex flex-col rounded-full bg-light-surface-container-lowest/90 backdrop-blur-md border border-light-outline-variant/60 shadow-md overflow-hidden">
+            <button
+              type="button"
+              onClick={() => mapRef.current?.zoomIn()}
+              aria-label="Zoom in"
+              title="Zoom in"
+              className="w-10 h-10 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low active:scale-95 transition duration-tap-feedback ease-tap-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            </button>
+            <div className="h-px w-full bg-light-outline-variant/50" />
+            <button
+              type="button"
+              onClick={() => mapRef.current?.zoomOut()}
+              aria-label="Zoom out"
+              title="Zoom out"
+              className="w-10 h-10 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low active:scale-95 transition duration-tap-feedback ease-tap-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+            </button>
+          </div>
+
+          {/* Focus / Recenter */}
+          <button
+            type="button"
+            onClick={handleRecenter}
+            aria-label="Focus city center"
+            title="Focus city center"
+            className="w-10 h-10 rounded-full bg-light-surface-container-lowest/90 backdrop-blur-md border border-light-outline-variant/60 text-light-primary shadow-md flex items-center justify-center hover:bg-light-surface-container-low active:scale-95 transition duration-tap-feedback ease-tap-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          >
+            <span
+              className="material-symbols-outlined text-[20px]"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+              aria-hidden="true"
+            >
+              my_location
+            </span>
+          </button>
+        </div>
 
         {/* Hovered Ward Pill */}
         {hoveredWard && (
