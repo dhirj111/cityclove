@@ -44,7 +44,7 @@ const AppLayout = () => {
   }
 
   return (
-    <div className="bg-surface text-on-surface font-body-md antialiased min-h-screen relative pb-[88px] md:pb-0">
+    <div className="bg-surface text-on-surface font-body-md antialiased min-h-screen relative pb-[88px] md:pb-0 overflow-x-hidden">
       <Header />
 
       {/* Main Content Canvas */}

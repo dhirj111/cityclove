@@ -125,24 +125,24 @@ const Profile = () => {
   const cityColor = CITY_COLORS[profile.city] || CITY_COLORS.Indore;
 
   return (
-    <div className="w-full pb-10">
+    <div className="w-full max-w-full overflow-x-hidden pb-10">
       
       {/* Profile Header */}
       <div className="relative mb-6">
         {/* Cover Photo / Gradient Banner */}
         <div 
-          className="h-32 sm:h-48 w-full rounded-t-2xl sm:rounded-2xl border border-border-default object-cover"
-          style={{ background: `linear-gradient(135deg, ${cityColor}40 0%, #0A0A0F 100%)` }}
+          className="h-28 sm:h-44 w-full sm:rounded-xl border-b sm:border border-outline-variant/40 object-cover"
+          style={{ background: `linear-gradient(135deg, ${cityColor}30 0%, #e2e8f0 100%)` }}
         />
         
         <div className="px-4 sm:px-6 relative">
-          <div className="flex justify-between items-end -mt-12 sm:-mt-16 mb-4">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3 -mt-12 sm:-mt-16 mb-4">
             <img 
               src={profile.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=anon'} 
               alt={profile.username}
-              className="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-bg-primary bg-bg-raised object-cover shadow-xl"
+              className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-surface bg-surface-container object-cover shadow-md shrink-0"
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               {isMe ? (
                 <>
                   <button
@@ -356,8 +356,9 @@ const Profile = () => {
                     </div>
 
                     <div className="flex items-center justify-between pt-2 border-t border-outline-variant/20 text-xs">
-                      <span className="font-semibold text-on-surface-variant">
-                        ⭐ {shop.ratingAverage || 'New'} ({shop.ratingCount || 0})
+                      <span className="font-semibold text-on-surface-variant inline-flex items-center gap-1 tabular-nums">
+                        <span className="material-symbols-outlined text-[14px] text-amber-600">star</span>
+                        <span>{shop.ratingAverage || 'New'} ({shop.ratingCount || 0})</span>
                       </span>
                       <div className="flex items-center gap-1.5">
                         {isMe && (
