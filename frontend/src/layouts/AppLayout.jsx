@@ -44,9 +44,13 @@ const AppLayout = () => {
   }
 
   const cityList = Object.values(CITIES || { INDORE: 'Indore', BHOPAL: 'Bhopal', UJJAIN: 'Ujjain', DEWAS: 'Dewas' });
+  const isWideWorkspace =
+    location.pathname === ROUTES.MESSAGES ||
+    location.pathname === ROUTES.CITY_HALL ||
+    location.pathname.startsWith('/shop');
 
   return (
-    <div className="bg-light-surface-container-lowest md:bg-light-background text-light-on-surface font-body antialiased min-h-screen relative pb-[84px] md:pb-0 overflow-x-hidden flex flex-col">
+    <div className="bg-light-surface-container-lowest md:bg-light-background text-light-on-surface font-body antialiased min-h-screen relative pb-[84px] md:pb-0 overflow-x-clip flex flex-col">
       <Header />
 
       {/* Responsive Desktop + Mobile Shell */}
@@ -123,13 +127,18 @@ const AppLayout = () => {
           </div>
         </aside>
 
-        {/* Center Editorial Stream */}
-        <main className="w-full md:col-span-8 lg:col-span-6 bg-light-surface-container-lowest md:border-x md:border-light-outline-variant/60 min-h-full">
+        {/* Center Editorial Stream (Expands on Inbox, City Hall & Shop routes) */}
+        <main
+          className={`w-full bg-light-surface-container-lowest md:border-x md:border-light-outline-variant/60 min-h-full ${
+            isWideWorkspace ? 'md:col-span-12 lg:col-span-9' : 'md:col-span-8 lg:col-span-6'
+          }`}
+        >
           <Outlet />
         </main>
 
         {/* Desktop Right Rail: Civic Pulse & Producer Connect */}
-        <aside className="hidden md:block md:col-span-4 lg:col-span-3 pt-gutter-md pb-gutter-lg">
+        {!isWideWorkspace && (
+          <aside className="hidden md:block md:col-span-4 lg:col-span-3 pt-gutter-md pb-gutter-lg">
           <div className="sticky top-[80px] flex flex-col gap-gutter-md">
             <div className="bg-light-surface-container-low rounded-md border border-light-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
@@ -178,6 +187,7 @@ const AppLayout = () => {
             </div>
           </div>
         </aside>
+        )}
       </div>
 
       <MobileNav className="md:hidden" />

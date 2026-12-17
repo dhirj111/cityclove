@@ -77,7 +77,7 @@ const Feed = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Feed Sort Tabs + Map Feed Control Row */}
-      <nav className="sticky top-[61px] z-30 bg-light-surface-container-lowest/90 backdrop-blur-xl border-b border-light-outline-variant/60 flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-12">
+      <nav className="sticky top-16 z-30 bg-light-surface-container-lowest/90 backdrop-blur-xl border-b border-light-outline-variant/60 flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-12">
         <div className="flex-1 min-w-0">
           {viewMode === 'feed' ? (
             <div

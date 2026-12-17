@@ -182,7 +182,7 @@ const Messages = () => {
   const businessCount = conversations.filter((c) => c.isBusinessEnquiry).length;
 
   return (
-    <div className="w-full h-[calc(100vh-146px)] md:h-[calc(100vh-62px)] flex flex-col md:flex-row bg-light-surface-container-lowest overflow-hidden">
+    <div className="w-full h-[calc(100dvh-148px)] md:h-[calc(100dvh-64px)] flex flex-col md:flex-row bg-light-surface-container-lowest overflow-hidden">
       {/* LEFT PANEL: Cardless Conversation List */}
       <aside
         className={`w-full md:w-[320px] lg:w-[340px] md:border-r md:border-light-outline-variant/60 flex flex-col bg-light-surface-container-lowest shrink-0 h-full ${

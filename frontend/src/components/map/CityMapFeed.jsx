@@ -53,9 +53,10 @@ const CityMapFeed = () => {
   const shopsLayerRef = useRef(null);
 
   const [mapReady, setMapReady] = useState(false);
-  const [mapStyle, setMapStyle] = useState('satellite'); // 'satellite' | 'street'
+  const [mapStyle, setMapStyle] = useState('street'); // 'street' | 'satellite'
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showWards, setShowWards] = useState(true);
+  const [showWards, setShowWards] = useState(false);
+  const [hasRequestedWards, setHasRequestedWards] = useState(false);
   const [showPosts, setShowPosts] = useState(true);
   const [showShops, setShowShops] = useState(true);
   const [zoomLevel, setZoomLevel] = useState(12);
@@ -63,6 +64,12 @@ const CityMapFeed = () => {
   const [hoveredWard, setHoveredWard] = useState(null);
   const [selectedPost, setSelectedPost] = useState(null);
   const [selectedShop, setSelectedShop] = useState(null);
+
+  useEffect(() => {
+    setShowWards(false);
+    setHasRequestedWards(false);
+    setHoveredWard(null);
+  }, [activeCity]);
 
   const { data: configRes } = useQuery({
     queryKey: ['map-config', activeCity],
@@ -73,7 +80,7 @@ const CityMapFeed = () => {
   const { data: layersRes, isLoading: layersLoading } = useQuery({
     queryKey: ['map-layers', activeCity],
     queryFn: () => apiClient.get(`/map/layers/${activeCity}`),
-    enabled: !!activeCity,
+    enabled: !!activeCity && (showWards || hasRequestedWards),
   });
 
   const { data: postsRes } = useQuery({
@@ -110,29 +117,20 @@ const CityMapFeed = () => {
 
     L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
 
-    const satBase = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    const streetBase = L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
       {
         maxZoom: 19,
-        attribution: 'Esri, Maxar',
+        attribution: 'OpenStreetMap',
       }
     );
 
-    const satLabels = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-      {
-        maxZoom: 19,
-        opacity: 0.9,
-      }
-    );
+    streetBase.addTo(map);
 
-    satBase.addTo(map);
-    satLabels.addTo(map);
+    baseLayerRef.current = streetBase;
+    labelsLayerRef.current = null;
 
-    baseLayerRef.current = satBase;
-    labelsLayerRef.current = satLabels;
-
-    wardsLayerRef.current = L.layerGroup().addTo(map);
+    wardsLayerRef.current = L.layerGroup();
     wardLabelsLayerRef.current = L.layerGroup();
     postsLayerRef.current = L.layerGroup().addTo(map);
     spotlightLayerRef.current = L.layerGroup().addTo(map);
@@ -526,7 +524,7 @@ const CityMapFeed = () => {
       className={`flex flex-col bg-surface-container-lowest border border-outline-variant/40 overflow-hidden shadow-sm ${
         isFullscreen
           ? 'fixed inset-0 z-[9999] rounded-none'
-          : 'relative w-full h-[calc(100dvh-194px)] md:h-[calc(100dvh-132px)] min-h-[460px] rounded-xl'
+          : 'relative w-full h-[calc(100dvh-194px)] md:h-[calc(100dvh-128px)] min-h-[460px] rounded-xl'
       }`}
     >
       {/* Inline styling for CityClove-themed Leaflet controls & tooltips */}
@@ -677,19 +675,8 @@ const CityMapFeed = () => {
       <div className="bg-surface-container-lowest border-b border-outline-variant/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         {/* Left: Base Map Switcher + Layer Filter Selector */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full">
-          {/* Segmented Satellite / Street Selector */}
+          {/* Segmented Street / Satellite Selector */}
           <div className="inline-flex p-0.5 rounded-lg bg-surface-container-low border border-outline-variant/40 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMapStyle('satellite')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                mapStyle === 'satellite'
-                  ? 'bg-primary text-on-primary shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              Satellite
-            </button>
             <button
               type="button"
               onClick={() => setMapStyle('street')}
@@ -701,6 +688,17 @@ const CityMapFeed = () => {
             >
               Street
             </button>
+            <button
+              type="button"
+              onClick={() => setMapStyle('satellite')}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                mapStyle === 'satellite'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              Satellite
+            </button>
           </div>
 
           <div className="h-4 w-px bg-outline-variant/40 shrink-0" />
@@ -709,38 +707,52 @@ const CityMapFeed = () => {
           {activeCity === 'Indore' && (
             <button
               type="button"
-              onClick={() => setShowWards((v) => !v)}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
+              onClick={() => {
+                setHasRequestedWards(true);
+                setShowWards((v) => !v);
+              }}
+              aria-pressed={showWards}
+              className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                 showWards
-                  ? 'bg-primary-container text-on-primary-container border-primary/30'
-                  : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:text-on-surface'
+                  ? 'bg-light-primary text-light-on-primary border-light-primary shadow-xs'
+                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant/60 hover:text-light-on-surface'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-primary" />
-              <span>85 Wards</span>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  showWards ? 'bg-light-on-primary' : 'bg-light-outline/50'
+                }`}
+              />
+              <span>{layersLoading ? 'Loading Wards…' : '85 Wards'}</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setShowPosts((v) => !v)}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
+            aria-pressed={showPosts}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               showPosts
-                ? 'bg-primary-container text-on-primary-container border-primary/30'
-                : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:text-on-surface'
+                ? 'bg-light-primary text-light-on-primary border-light-primary shadow-xs'
+                : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant/60 hover:text-light-on-surface'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-blue-600" />
+            <span
+              className={`w-2 h-2 rounded-full ${
+                showPosts ? 'bg-light-on-primary' : 'bg-light-outline/50'
+              }`}
+            />
             <span>Posts (<span className="tabular-nums">{mapPosts.length}</span>)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowShops((v) => !v)}
-            className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
+            aria-pressed={showShops}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               showShops
-                ? 'bg-primary-container text-on-primary-container border-primary/30'
-                : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:text-on-surface'
+                ? 'bg-light-primary text-light-on-primary border-light-primary shadow-xs'
+                : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant/60 hover:text-light-on-surface'
             }`}
           >
             <span className="material-symbols-outlined text-[14px]">storefront</span>

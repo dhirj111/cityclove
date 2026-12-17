@@ -52,7 +52,7 @@ const Header = () => {
   return (
     <header className="sticky top-0 w-full z-40 bg-light-surface-container-lowest/90 backdrop-blur-xl border-b border-light-outline-variant/60 pt-safe">
       {/* Mobile Top Brand Bar */}
-      <div className="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm w-full md:hidden">
+      <div className="flex items-center justify-between gap-gutter-sm px-gutter-md h-16 w-full md:hidden">
         <Link
           to={ROUTES.FEED}
           className="inline-flex items-center gap-gutter-sm min-h-[44px] min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm"
@@ -61,38 +61,39 @@ const Header = () => {
             <CloverMark size={20} />
           </div>
           <div className="flex items-baseline gap-gutter-xs min-w-0">
-            <span className="font-headline text-headline-md tracking-tight text-light-on-surface">
+            <span className="font-headline text-headline-md tracking-tight text-light-on-surface shrink-0">
               CityClove
             </span>
-            <span className="font-script text-script-sm text-light-primary shrink-0">
+            <span className="font-script text-script-sm text-light-primary text-[18px] shrink-0">
               {cityLabel}
             </span>
           </div>
         </Link>
 
-        {/* Top-Right Actions: New Post + Solid Notification Bell */}
+        {/* Top-Right Actions: Attractive Icon-Only Post + Solid Notification Bell */}
         <div className="flex items-center gap-gutter-sm shrink-0">
           {isAuthenticated && (
             <button
               type="button"
               onClick={() => openComposeModal()}
-              className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-12 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+              aria-label="New Post"
+              title="Create Post"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary shadow-sm transition duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
             >
               <span
-                className="material-symbols-outlined text-title-md"
+                className="material-symbols-outlined text-[20px]"
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
-                add_circle
+                edit_square
               </span>
-              <span>New Post</span>
             </button>
           )}
 
           <Link
             to={ROUTES.NOTIFICATIONS}
             aria-label="Notifications"
-            className={`relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full transition duration-tap-feedback ease-tap-feedback active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+            className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full transition duration-tap-feedback ease-tap-feedback active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
               location.pathname === ROUTES.NOTIFICATIONS
                 ? 'bg-light-primary text-light-on-primary'
                 : 'bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container-high'
@@ -115,7 +116,7 @@ const Header = () => {
       </div>
 
       {/* Desktop Header Bar */}
-      <div className="hidden md:flex justify-between items-center px-gutter-lg py-gutter-sm max-w-[1280px] mx-auto w-full gap-gutter-md">
+      <div className="hidden md:flex justify-between items-center px-gutter-md lg:px-gutter-lg h-16 max-w-[1280px] mx-auto w-full gap-gutter-sm">
         {/* Left: Brand */}
         <Link
           to={ROUTES.FEED}
@@ -135,7 +136,7 @@ const Header = () => {
         </Link>
 
         {/* Center: Horizontal Pill Navigation */}
-        <nav className="flex items-center gap-gutter-xs bg-light-surface-container-low p-gutter-xs rounded-full border border-light-outline-variant/40">
+        <nav className="flex items-center gap-0.5 lg:gap-gutter-xs bg-light-surface-container-low p-1 rounded-full border border-light-outline-variant/40">
           {navLinks.map((link) => {
             const isActive =
               location.pathname === link.path ||
@@ -144,14 +145,14 @@ const Header = () => {
               <Link
                 key={link.label}
                 to={link.path}
-                className={`inline-flex items-center gap-gutter-xs min-h-[38px] px-gutter-md rounded-full font-label text-label-md transition duration-tab-switch ease-tab-switch active:scale-95 ${
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 lg:px-gutter-md rounded-full font-label text-label-sm lg:text-label-md whitespace-nowrap transition duration-tab-switch ease-tab-switch active:scale-95 ${
                   isActive
                     ? 'bg-light-primary text-light-on-primary shadow-sm'
                     : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-high/60'
                 }`}
               >
                 <span
-                  className="material-symbols-outlined text-title-md"
+                  className="material-symbols-outlined text-[17px]"
                   style={{ fontVariationSettings: `'FILL' ${isActive ? 1 : 0}` }}
                   aria-hidden="true"
                 >
@@ -163,29 +164,30 @@ const Header = () => {
           })}
         </nav>
 
-        {/* Right: New Post + Notifications */}
+        {/* Right: Attractive Icon-Only Post + Notifications */}
         <div className="flex items-center gap-gutter-sm shrink-0">
           {isAuthenticated && (
             <button
               type="button"
               onClick={() => openComposeModal()}
-              className="inline-flex items-center justify-center gap-gutter-xs min-h-[42px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+              aria-label="New Post"
+              title="Create Post"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary shadow-sm transition duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
             >
               <span
-                className="material-symbols-outlined text-title-md"
+                className="material-symbols-outlined text-[20px]"
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
-                add_circle
+                edit_square
               </span>
-              <span>New Post</span>
             </button>
           )}
 
           <Link
             to={ROUTES.NOTIFICATIONS}
             aria-label="Notifications"
-            className={`relative inline-flex items-center justify-center min-w-[42px] min-h-[42px] rounded-full transition duration-tap-feedback ease-tap-feedback active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+            className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full transition duration-tap-feedback ease-tap-feedback active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
               location.pathname === ROUTES.NOTIFICATIONS
                 ? 'bg-light-primary text-light-on-primary'
                 : 'bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container-high'

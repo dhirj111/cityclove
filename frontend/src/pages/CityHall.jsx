@@ -125,12 +125,12 @@ const CityHall = () => {
   }
 
   return (
-    <div className="w-full flex flex-col h-[calc(100vh-140px)] md:h-[calc(100vh-80px)]">
+    <div className="w-full flex flex-col h-[calc(100dvh-144px)] md:h-[calc(100dvh-64px)]">
       
       {/* Main Content: Chat Canvas */}
       <main 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto px-margin-mobile md:px-margin-desktop max-w-3xl mx-auto w-full no-scrollbar flex flex-col gap-6 pt-6 pb-32"
+        className="flex-1 overflow-y-auto px-margin-mobile md:px-margin-desktop max-w-3xl mx-auto w-full no-scrollbar flex flex-col gap-6 pt-6 pb-8"
       >
         {/* Context Header */}
         <div className="text-center mb-4">
@@ -213,7 +213,7 @@ const CityHall = () => {
       </main>
 
       {/* Docked Chat Composer */}
-      <div className="fixed bottom-[72px] md:bottom-0 left-0 right-0 bg-surface/90 backdrop-blur-xl border-t border-surface-variant p-3 z-40">
+      <div className="sticky bottom-0 bg-surface/95 backdrop-blur-xl border-t border-surface-variant p-3 z-30">
         <div className="max-w-3xl mx-auto w-full relative">
           
           {/* Typing Indicator */}
